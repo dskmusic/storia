@@ -286,7 +286,7 @@ fun PlayScreen(id: String, nav: Nav) {
                                 if (prep || playing) Box(contentAlignment = Alignment.Center) { if (prep) CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp); Icon(Icons.Default.Stop, stringResource(R.string.stop), Modifier.size(16.dp)) }
                                 else Icon(Icons.Default.VolumeUp, stringResource(R.string.listen), Modifier.size(20.dp))
                             }
-                            IconButton({ if (drawing) ImageGen.cancel(key) else if (!StoryRunner.illustrate(ctx, id, i)) needGroup = Catalog.GEN }, Modifier.size(36.dp)) {
+                            IconButton({ if (drawing) ImageGen.cancel(key) else if (!StoryRunner.illustrate(ctx, id, i, rewrite = true)) needGroup = Catalog.GEN }, Modifier.size(36.dp)) {
                                 if (drawing) Box(contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp); Icon(Icons.Default.Stop, stringResource(R.string.stop), Modifier.size(16.dp)) } else Icon(Icons.Default.Brush, stringResource(R.string.illustrate), Modifier.size(20.dp))
                             }
                             if (drawing) LiveTimer(Modifier.padding(start = 2.dp), key)

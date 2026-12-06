@@ -140,6 +140,20 @@ object Engine {
         ).trim().trim('"')
     }
 
+    /** Prompt de imagen de la ESCENA de un párrafo de una historia: lugar, acción y luz; los personajes solo como parte de la escena (nunca un retrato). */
+    suspend fun scenePrompt(ctx: Context, s: Story, narration: String): String = session(ctx) {
+        val inScene = s.chars.filter { narration.contains(it.name, ignoreCase = true) }.ifEmpty { s.chars.take(1) }
+        val out = gen(
+            listOf(
+                sys("You write prompts for an image generator. Describe the SCENE of the passage as one still image: the specific place (architecture or landscape, key objects), the time of day, weather and lighting, the main ACTION happening and the mood. " +
+                    "People appear only as part of the scene, seen at medium or wide distance and doing something; NEVER a portrait or a face close-up. Use their looks, not their names. " +
+                    "Write 40-55 English words as comma-separated visual phrases, no dialogue, no names. ${safety()} Output only the prompt."),
+                usr("Setting: ${s.setting.take(220)}\nGenre: ${s.genre.ifBlank { "any" }}\nPeople: " + inScene.joinToString("; ") { it.desc.take(120) } + "\nPassage: ${narration.take(700)}"),
+            ), null, 110, 0.6f,
+        ).trim().trim('"')
+        if (out.isBlank()) "" else "$out, wide cinematic shot, detailed environment"
+    }
+
     /** Aspecto del personaje en inglés para el generador de imágenes: se traduce solo y se guarda mientras el texto no cambie. */
     suspend fun english(ctx: Context, c: Character): String {
         val d = c.desc.trim()
@@ -286,7 +300,7 @@ object Engine {
         val words = when (o.complexity) { 0 -> 70; 2 -> 120; else -> 90 }
         append("- narration: 1-2 vivid paragraphs (about $words words), $voice, continuing from the player's action with concrete sensory details. Never decide the player's actions or feelings beyond the chosen action. Advance the plot every turn (a clue, an event or a complication) and never repeat earlier phrases.\n")
         append("- options: ${when (o.complexity) { 0 -> "2 or 3"; 2 -> "3 or 4"; else -> "2 to 4" }} short actions the player could take next, meaningfully different from each other (bold, clever, cautious, kind...).\n")
-        if (StoriaApp.prefs.autoImages) append("- image: English description of the key visual of this scene (max 40 words); describe the people by their looks, not their names.\n")
+        if (StoriaApp.prefs.autoImages) append("- image: English description of the key visual of this scene (max 40 words); describe the place and the action as a wide shot (people small in the scene, never a face close-up) and the people by their looks, not their names.\n")
         else append("- image: leave it empty.\n")
         append("- state: short status/inventory of the player (e.g. \"torch, old key; hurt arm\"), \"\" if nothing.\n")
         append("Keep continuity with the summary and state. ")

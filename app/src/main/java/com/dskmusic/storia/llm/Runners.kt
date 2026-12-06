@@ -162,7 +162,7 @@ object StoryRunner {
     }
 
     /** Dibuja el turno [index] (usa el prompt del narrador o, si no hay, lo escribe el LLM). Devuelve false si falta el modelo de imagen. */
-    fun illustrate(ctx: Context, storyId: String, index: Int): Boolean {
+    fun illustrate(ctx: Context, storyId: String, index: Int, rewrite: Boolean = false): Boolean {
         val st = StoriaApp.store
         val s = st.story(storyId) ?: return true
         val t = s.turns.getOrNull(index) ?: return true
@@ -173,7 +173,9 @@ object StoryRunner {
         val t0 = System.currentTimeMillis()
         scope.launch {
             try {
-                val p = t.imgPrompt.ifBlank { Engine.imagePrompt(ctx.applicationContext, t.narration, s.chars.firstOrNull()?.desc.orEmpty()) }
+// a mano ("generar imagen"): un prompt nuevo centrado en la escena (lugar, acción, luz), no en el retrato de un personaje
+                val p = (if (rewrite || t.imgPrompt.isBlank()) runCatching { Engine.scenePrompt(ctx.applicationContext, s, t.narration) }.getOrNull() else null)
+                    ?.takeIf { it.isNotBlank() } ?: t.imgPrompt.ifBlank { Engine.imagePrompt(ctx.applicationContext, t.narration, "") }
                 enqueue(ctx, storyId, key, ImageGen.compose(p), newSeed(), "t$index.jpg") { name ->
                     st.story(storyId)?.let { cur -> st.save(cur.copy(turns = cur.turns.mapIndexed { i, x -> if (i == index) x.copy(img = name, imgPrompt = x.imgPrompt.ifBlank { p }, imgMs = System.currentTimeMillis() - t0) else x })) }
                 }

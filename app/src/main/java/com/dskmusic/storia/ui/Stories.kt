@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dskmusic.storia.data.Locks
 import com.dskmusic.storia.Nav
 import com.dskmusic.storia.R
 import com.dskmusic.storia.Screen
@@ -107,6 +108,11 @@ fun PlayScreen(id: String, nav: Nav) {
     val store = StoriaApp.store
     val story = store.story(id)
     if (story == null) { LaunchedEffect(Unit) { nav.pop() }; return }
+    if (!Locks.isOpen(id, story.lock)) {
+        AskPasswordDialog(story.lock, { nav.pop() }) { Locks.open.add(id) }
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        return
+    }
     val notice = rememberNotice()
     var free by remember { mutableStateOf("") }
     var needGroup by remember { mutableStateOf<String?>(null) }

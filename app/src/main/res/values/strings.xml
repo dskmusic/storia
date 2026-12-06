@@ -316,4 +316,22 @@
     <string name="mat_s_options">Options offered each turn</string>
     <string name="mat_s_images">Image prompts</string>
     <string name="log_idea_done">Premise ready.</string>
+    <string name="lock_set">Protect with password</string>
+    <string name="lock_remove">Remove password</string>
+    <string name="lock_set_title">Protect with a password</string>
+    <string name="lock_hint">Asked every time you open it. It locks access inside the app; the files are not encrypted. If you forget it you can only delete the item.</string>
+    <string name="lock_pw">Password</string>
+    <string name="lock_pw2">Repeat password</string>
+    <string name="lock_short">At least 4 characters</string>
+    <string name="lock_mismatch">Passwords do not match</string>
+    <string name="lock_ask_title">Protected</string>
+    <string name="lock_ask_body">Enter the password to continue.</string>
+    <string name="lock_wrong">Wrong password</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_protected">Protected with a password</string>
+    <string name="stop_gen_title">Stop generating?</string>
+    <string name="stop_gen_story">The world being created will be discarded.</string>
+    <string name="stop_gen_char">The character being created will be discarded.</string>
+    <string name="help_lock_t">Password protection</string>
+    <string name="help_lock_b">In the ⋮ menu of a chat or story choose \"Protect with password\". It will ask for it every time you open or export it, its text and images are hidden from the lists, search and gallery, and it locks again when you leave the app. It does not encrypt the files, and if you forget the password you can only delete the item.</string>
 </resources>

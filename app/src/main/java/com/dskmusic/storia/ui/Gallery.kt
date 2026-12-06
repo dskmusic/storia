@@ -71,7 +71,8 @@ fun GalleryScreen(nav: Nav) {
     val q = SearchIndex.norm(query.trim())
     val files = remember(store.chats.toList(), store.stories.toList(), store.characters.toList(), version) { store.allImages() }
     val labels = store.labels.toMap()
-    val all = remember(files, labels) { files.map { describe(it) } }
+    val locked = store.chats.filter { it.lock.isNotEmpty() }.map { it.id } + store.stories.filter { it.lock.isNotEmpty() }.map { it.id }
+    val all = remember(files, labels, locked) { files.filter { it.parentFile?.name !in locked }.map { describe(it) } }
     val items = remember(all, q, sort) {
         all.filter { q.isEmpty() || SearchIndex.norm(it.label + " " + it.owner + " " + it.text).contains(q) }.let { l ->
             when (sort) {

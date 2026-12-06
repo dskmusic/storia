@@ -30,6 +30,12 @@ object Creator {
     var onCharReady: ((String) -> Unit)? = null
 
     val storyActive get() = storyBusy || ideaBusy
+    private var storyJob: kotlinx.coroutines.Job? = null
+    private var charJob: kotlinx.coroutines.Job? = null
+
+    /** Detiene la creación del mundo (o de la premisa): se descarta lo que se estaba generando. */
+    fun cancelStory() { storyJob?.cancel() }
+    fun cancelChar() { charJob?.cancel() }
 
     fun idea(ctx: Context, genre: String, lang: String) {
         if (storyActive) return

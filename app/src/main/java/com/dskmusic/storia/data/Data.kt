@@ -61,6 +61,8 @@ data class Chat(
     val summarized: Int = 0,
     val created: Long = System.currentTimeMillis(),
     val updated: Long = System.currentTimeMillis(),
+    /** "sal:hash" de la contraseña; vacío = sin protección. */
+    val lock: String = "",
 )
 
 /** Personaje de una historia (de la ficha del mundo). [seed] y [desc] fijan su aspecto en las imágenes. */
@@ -104,6 +106,7 @@ data class Story(
     val narratorGender: String = "f",
     val created: Long = System.currentTimeMillis(),
     val updated: Long = System.currentTimeMillis(),
+    val lock: String = "",
 )
 
 /** Persistencia en `filesDir/storia/{characters,chats,stories}/<id>.json` y medios en `filesDir/media/<id>/`. */

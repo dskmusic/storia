@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dskmusic.storia.data.Locks
 import com.dskmusic.storia.Nav
 import com.dskmusic.storia.R
 import com.dskmusic.storia.Screen
@@ -51,6 +52,11 @@ fun ChatScreen(id: String, nav: Nav) {
     val store = StoriaApp.store
     val chat = store.chat(id)
     if (chat == null) { LaunchedEffect(Unit) { nav.pop() }; return }
+    if (!Locks.isOpen(id, chat.lock)) {
+        AskPasswordDialog(chat.lock, { nav.pop() }) { Locks.open.add(id) }
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        return
+    }
     val c = store.character(chat.charId)
     val notice = rememberNotice()
     val clip = LocalClipboardManager.current

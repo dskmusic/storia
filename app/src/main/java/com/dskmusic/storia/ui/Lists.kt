@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dskmusic.storia.data.Locks
 import com.dskmusic.storia.Nav
 import com.dskmusic.storia.R
 import com.dskmusic.storia.Screen
@@ -80,13 +81,14 @@ fun RenameDialog(initial: String, onDismiss: () -> Unit, onOk: (String) -> Unit)
 
 /** Menú ⋮ de cada elemento de la lista. */
 @Composable
-fun ItemMenu(onRename: () -> Unit, onDelete: () -> Unit, onExport: (() -> Unit)? = null, exportLabel: Int = R.string.export_title) {
+fun ItemMenu(onRename: () -> Unit, onDelete: () -> Unit, onExport: (() -> Unit)? = null, exportLabel: Int = R.string.export_title, locked: Boolean = false, onLock: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Default.MoreVert, null) }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem({ Text(stringResource(R.string.rename)) }, { open = false; onRename() })
             if (onExport != null) DropdownMenuItem({ Text(stringResource(exportLabel)) }, { open = false; onExport() })
+            if (onLock != null) DropdownMenuItem({ Text(stringResource(if (locked) R.string.lock_remove else R.string.lock_set)) }, { open = false; onLock() })
             DropdownMenuItem({ Text(stringResource(R.string.delete)) }, { open = false; onDelete() })
         }
     }
@@ -100,6 +102,17 @@ private fun snippet(text: String, q: String): String {
     return (if (a > 0) "…" else "") + text.substring(a, minOf(text.length, i + q.length + 60)).replace('\n', ' ')
 }
 
+/** Pide la contraseña si el elemento está protegido y aún no se ha desbloqueado; luego ejecuta la acción. */
+class LockGate {
+    var pending by mutableStateOf<Triple<String, String, () -> Unit>?>(null)
+    fun run(id: String, lock: String, act: () -> Unit) { if (Locks.isOpen(id, lock)) act() else pending = Triple(id, lock, act) }
+}
+
+@Composable
+fun LockGateDialog(g: LockGate) {
+    g.pending?.let { (id, lock, act) -> AskPasswordDialog(lock, { g.pending = null }) { Locks.open.add(id); g.pending = null; act() } }
+}
+
 private val sortLabels = listOf(R.string.sort_recent, R.string.sort_oldest, R.string.sort_name, R.string.sort_longest)
 
 @Composable
@@ -109,6 +122,8 @@ fun ChatsScreen(nav: Nav) {
     var del by remember { mutableStateOf<String?>(null) }
     var ren by remember { mutableStateOf<String?>(null) }
     var exp by remember { mutableStateOf<String?>(null) }
+    var setLock by remember { mutableStateOf<String?>(null) }
+    val gate = remember { LockGate() }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableIntStateOf(0) }
     val q = SearchIndex.norm(query.trim())
@@ -117,7 +132,7 @@ fun ChatsScreen(nav: Nav) {
     val items = remember(q, sort, all, chars) {
         fun name(c: com.dskmusic.storia.data.Chat) = c.title.ifBlank { store.character(c.charId)?.name.orEmpty() }
         all.filter { c ->
-            q.isEmpty() || SearchIndex.get(c.id, c.updated) { name(c) + "\n" + (store.character(c.charId)?.name.orEmpty()) + "\n" + c.msgs.joinToString("\n") { it.text } }.contains(q)
+            q.isEmpty() || SearchIndex.get(c.id, c.updated) { name(c) + "\n" + (store.character(c.charId)?.name.orEmpty()) + (if (c.lock.isEmpty()) "\n" + c.msgs.joinToString("\n") { it.text } else "") }.contains(q)
         }.let { l ->
             when (sort) {
                 1 -> l.sortedBy { it.created }
@@ -138,17 +153,19 @@ fun ChatsScreen(nav: Nav) {
                 items(items, key = { it.id }) { ch ->
                     val c = store.character(ch.charId)
                     val title = ch.title.ifBlank { c?.name.orEmpty() }
-                    val hit = if (q.isNotEmpty()) ch.msgs.firstOrNull { SearchIndex.norm(it.text).contains(q) }?.let { snippet(it.text, q) }.orEmpty() else ""
+                    val hit = if (q.isNotEmpty() && ch.lock.isEmpty()) ch.msgs.firstOrNull { SearchIndex.norm(it.text).contains(q) }?.let { snippet(it.text, q) }.orEmpty() else ""
                     Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.Chat(ch.id)) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Avatar(c?.let { store.media(it.id, "portrait.jpg") }?.takeIf { c.portrait }, 48.dp)
                             Column(Modifier.weight(1f)) {
-                                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text((if (ch.lock.isNotEmpty()) "\uD83D\uDD12 " else "") + title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (c != null && c.name != title) Text(c.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                                Text(hit.ifEmpty { ch.msgs.lastOrNull()?.text.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(if (ch.lock.isNotEmpty()) stringResource(R.string.lock_protected) else hit.ifEmpty { ch.msgs.lastOrNull()?.text.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ch.updated)) + " · " + stringResource(R.string.n_msgs, ch.msgs.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            ItemMenu({ ren = ch.id }, { del = ch.id }, { exp = ch.id })
+                            ItemMenu({ ren = ch.id }, { del = ch.id }, { gate.run(ch.id, ch.lock) { exp = ch.id } }, locked = ch.lock.isNotEmpty(), onLock = {
+                                if (ch.lock.isEmpty()) setLock = ch.id else gate.run(ch.id, ch.lock) { store.save(ch.copy(lock = "")); Locks.open.remove(ch.id) }
+                            })
                         }
                     }
                 }
@@ -171,6 +188,8 @@ fun ChatsScreen(nav: Nav) {
     )
     ren?.let { id -> store.chat(id)?.let { ch -> RenameDialog(ch.title.ifBlank { store.character(ch.charId)?.name.orEmpty() }, { ren = null }) { t -> store.save(ch.copy(title = t)); ren = null } } }
     exp?.let { id -> ExportDialog(id, false) { exp = null } }
+    LockGateDialog(gate)
+    setLock?.let { id -> store.chat(id)?.let { ch -> SetPasswordDialog({ setLock = null }) { pw -> store.save(ch.copy(lock = Locks.make(pw))); Locks.open.add(id); setLock = null } } }
     del?.let { id -> ConfirmDialog(R.string.delete_chat_title, stringResource(R.string.delete_chat_body), R.string.delete, { del = null }) { store.deleteChat(id); del = null } }
 }
 
@@ -180,6 +199,8 @@ fun StoriesScreen(nav: Nav) {
     var del by remember { mutableStateOf<String?>(null) }
     var ren by remember { mutableStateOf<String?>(null) }
     var exp by remember { mutableStateOf<String?>(null) }
+    var setLock by remember { mutableStateOf<String?>(null) }
+    val gate = remember { LockGate() }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableIntStateOf(0) }
     val q = SearchIndex.norm(query.trim())
@@ -187,7 +208,7 @@ fun StoriesScreen(nav: Nav) {
     val items = remember(q, sort, all) {
         all.filter { s ->
             q.isEmpty() || SearchIndex.get(s.id, s.updated) {
-                s.title + "\n" + s.idea + "\n" + s.setting + "\n" + s.chars.joinToString("\n") { it.name } + "\n" + s.turns.joinToString("\n") { it.action + "\n" + it.narration }
+                s.title + (if (s.lock.isEmpty()) "\n" + s.idea + "\n" + s.setting + "\n" + s.chars.joinToString("\n") { it.name } + "\n" + s.turns.joinToString("\n") { it.action + "\n" + it.narration } else "")
             }.contains(q)
         }.let { l ->
             when (sort) {
@@ -206,18 +227,20 @@ fun StoriesScreen(nav: Nav) {
             else if (items.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items, key = { it.id }) { s ->
-                    val hit = if (q.isNotEmpty() && !SearchIndex.norm(s.title).contains(q))
+                    val hit = if (s.lock.isEmpty() && q.isNotEmpty() && !SearchIndex.norm(s.title).contains(q))
                         s.turns.firstNotNullOfOrNull { t -> snippet(t.narration, q).ifEmpty { snippet(t.action, q) }.ifEmpty { null } }.orEmpty() else ""
                     Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.Play(s.id)) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            val img = rememberImage(s.cover.takeIf { it.isNotEmpty() }?.let { store.media(s.id, it) }, 256)
+                            val img = rememberImage(s.cover.takeIf { it.isNotEmpty() && s.lock.isEmpty() }?.let { store.media(s.id, it) }, 256)
                             if (img != null) Image(img, null, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop) else Avatar(null, 64.dp)
                             Column(Modifier.weight(1f)) {
-                                Text(s.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(hit.ifEmpty { s.setting }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text((if (s.lock.isNotEmpty()) "\uD83D\uDD12 " else "") + s.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (s.lock.isNotEmpty()) stringResource(R.string.lock_protected) else hit.ifEmpty { s.setting }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(s.updated)) + " · " + stringResource(R.string.n_turns, s.turns.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            ItemMenu({ ren = s.id }, { del = s.id }, { exp = s.id })
+                            ItemMenu({ ren = s.id }, { del = s.id }, { gate.run(s.id, s.lock) { exp = s.id } }, locked = s.lock.isNotEmpty(), onLock = {
+                                if (s.lock.isEmpty()) setLock = s.id else gate.run(s.id, s.lock) { store.save(s.copy(lock = "")); Locks.open.remove(s.id) }
+                            })
                         }
                     }
                 }
@@ -226,5 +249,7 @@ fun StoriesScreen(nav: Nav) {
     }
     ren?.let { id -> store.story(id)?.let { s -> RenameDialog(s.title, { ren = null }) { t -> store.save(s.copy(title = t)); ren = null } } }
     exp?.let { id -> ExportDialog(id, true) { exp = null } }
+    LockGateDialog(gate)
+    setLock?.let { id -> store.story(id)?.let { s -> SetPasswordDialog({ setLock = null }) { pw -> store.save(s.copy(lock = Locks.make(pw))); Locks.open.add(id); setLock = null } } }
     del?.let { id -> ConfirmDialog(R.string.delete_story_title, stringResource(R.string.delete_story_body), R.string.delete, { del = null }) { store.deleteStory(id); del = null } }
 }

@@ -316,4 +316,22 @@
     <string name="mat_s_options">Opciones ofrecidas en cada turno</string>
     <string name="mat_s_images">Prompts de las imágenes</string>
     <string name="log_idea_done">Premisa lista.</string>
+    <string name="lock_set">Proteger con contraseña</string>
+    <string name="lock_remove">Quitar contraseña</string>
+    <string name="lock_set_title">Proteger con contraseña</string>
+    <string name="lock_hint">Se pedirá cada vez que lo abras. Bloquea el acceso dentro de la app; los archivos no se cifran. Si la olvidas solo podrás borrarlo.</string>
+    <string name="lock_pw">Contraseña</string>
+    <string name="lock_pw2">Repite la contraseña</string>
+    <string name="lock_short">Mínimo 4 caracteres</string>
+    <string name="lock_mismatch">Las contraseñas no coinciden</string>
+    <string name="lock_ask_title">Protegido</string>
+    <string name="lock_ask_body">Escribe la contraseña para continuar.</string>
+    <string name="lock_wrong">Contraseña incorrecta</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_protected">Protegido con contraseña</string>
+    <string name="stop_gen_title">¿Detener la generación?</string>
+    <string name="stop_gen_story">Se descartará el mundo que se está creando.</string>
+    <string name="stop_gen_char">Se descartará el personaje que se está creando.</string>
+    <string name="help_lock_t">Protección con contraseña</string>
+    <string name="help_lock_b">En el menú ⋮ de un chat o historia elige «Proteger con contraseña». La pedirá cada vez que lo abras o exportes, su texto e imágenes se ocultan en las listas, el buscador y la galería, y se vuelve a bloquear al salir de la app. No cifra los archivos y, si olvidas la contraseña, solo podrás borrarlo.</string>
 </resources>

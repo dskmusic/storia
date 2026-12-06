@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStart() { super.onStart(); StoriaApp.visible = true }
-    override fun onStop() { super.onStop(); StoriaApp.visible = false }
+    override fun onStop() { super.onStop(); StoriaApp.visible = false; com.dskmusic.storia.data.Locks.open.clear() }   // al salir de la app, lo protegido vuelve a pedir contraseña
 }
 
 @Composable

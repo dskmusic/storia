@@ -103,8 +103,7 @@ object ChatML {
             for (m in msgs) {
                 if (m.role == "system") continue
                 append("<start_of_turn>").append(if (m.role == "assistant") "model" else "user").append('\n')
-                if (first && m.role == "user" && sys.isNotEmpty()) append(sys).append("\n\n")
-                first = false
+                if (first && m.role == "user") { first = false; if (sys.isNotEmpty()) append(sys).append("\n\n") }
                 append(m.text).append("<end_of_turn>\n")
             }
             append("<start_of_turn>model\n")

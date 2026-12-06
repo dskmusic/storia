@@ -304,6 +304,8 @@ class Org {
     var filter by androidx.compose.runtime.mutableStateOf("")
     /** Id del elemento al que se está poniendo carpeta. */
     var target by androidx.compose.runtime.mutableStateOf<String?>(null)
+    /** Id del elemento que se va a quitar de favoritos (pide confirmación). */
+    var unfav by androidx.compose.runtime.mutableStateOf<String?>(null)
     fun match(fav: Boolean, folder: String) = when (filter) { "" -> true; FAV -> fav; else -> folder == filter }
 }
 

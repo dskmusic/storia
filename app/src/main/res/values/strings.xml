@@ -450,4 +450,6 @@
     <string name="backup_imported">Imported: %1$d new, %2$d already existed</string>
     <string name="backup_restart">Restart the app to apply the settings.</string>
     <string name="backup_bad">That file is not a valid Storia backup</string>
+    <string name="fav_remove_title">Remove from favorites?</string>
+    <string name="fav_remove_body">It will stop appearing at the top of the list.</string>
 </resources>

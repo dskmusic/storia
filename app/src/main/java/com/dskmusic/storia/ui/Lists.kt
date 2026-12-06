@@ -179,7 +179,7 @@ fun ChatsScreen(nav: Nav) {
                             }
                             if (!sel.on) ItemMenu({ ren = ch.id }, { gate.run(ch.id, ch.lock) { del = ch.id } }, { gate.run(ch.id, ch.lock) { exp = ch.id } }, locked = ch.lock.isNotEmpty(), onLock = {
                                 if (ch.lock.isEmpty()) setLock = ch.id else gate.run(ch.id, ch.lock) { store.save(ch.copy(lock = "")); Locks.open.remove(ch.id) }
-                            }, fav = ch.fav, onFav = { store.save(ch.copy(fav = !ch.fav), keepDate = true) }, onFolder = { org.target = ch.id }) else Spacer(Modifier.width(12.dp))
+                            }, fav = ch.fav, onFav = { if (ch.fav) org.unfav = ch.id else store.save(ch.copy(fav = true), keepDate = true) }, onFolder = { org.target = ch.id }) else Spacer(Modifier.width(12.dp))
                         }
                     }
                 }
@@ -203,6 +203,7 @@ fun ChatsScreen(nav: Nav) {
     ren?.let { id -> store.chat(id)?.let { ch -> RenameDialog(ch.title.ifBlank { store.character(ch.charId)?.name.orEmpty() }, { ren = null }) { t -> store.save(ch.copy(title = t)); ren = null } } }
     exp?.let { id -> ExportDialog(id, false) { exp = null } }
     LockGateDialog(gate)
+    org.unfav?.let { id -> store.chat(id)?.let { ch -> ConfirmDialog(R.string.fav_remove_title, stringResource(R.string.fav_remove_body), R.string.fav_remove, { org.unfav = null }) { store.save(ch.copy(fav = false), keepDate = true); org.unfav = null } } }
     org.target?.let { id -> store.chat(id)?.let { ch -> FolderDialog(ch.folder, all.map { it.folder }.filter { it.isNotEmpty() }.distinct().sorted(), { org.target = null }) { f -> store.save(ch.copy(folder = f), keepDate = true); org.target = null } } }
     setLock?.let { id -> store.chat(id)?.let { ch -> SetPasswordDialog({ setLock = null }) { pw -> store.save(ch.copy(lock = Locks.make(pw))); Locks.open.remove(id); setLock = null } } }
     if (delMany) ConfirmDialog(R.string.delete_many_title, stringResource(R.string.delete_many_body, sel.ids.size), R.string.delete, { delMany = false }) { sel.ids.toList().forEach { store.deleteChat(it) }; sel.clear(); delMany = false }
@@ -265,7 +266,7 @@ fun StoriesScreen(nav: Nav) {
                             }
                             if (!sel.on) ItemMenu({ ren = s.id }, { gate.run(s.id, s.lock) { del = s.id } }, { gate.run(s.id, s.lock) { exp = s.id } }, locked = s.lock.isNotEmpty(), onLock = {
                                 if (s.lock.isEmpty()) setLock = s.id else gate.run(s.id, s.lock) { store.save(s.copy(lock = "")); Locks.open.remove(s.id) }
-                            }, fav = s.fav, onFav = { store.save(s.copy(fav = !s.fav), keepDate = true) }, onFolder = { org.target = s.id }) else Spacer(Modifier.width(12.dp))
+                            }, fav = s.fav, onFav = { if (s.fav) org.unfav = s.id else store.save(s.copy(fav = true), keepDate = true) }, onFolder = { org.target = s.id }) else Spacer(Modifier.width(12.dp))
                         }
                     }
                 }
@@ -275,6 +276,7 @@ fun StoriesScreen(nav: Nav) {
     ren?.let { id -> store.story(id)?.let { s -> RenameDialog(s.title, { ren = null }) { t -> store.save(s.copy(title = t)); ren = null } } }
     exp?.let { id -> ExportDialog(id, true) { exp = null } }
     LockGateDialog(gate)
+    org.unfav?.let { id -> store.story(id)?.let { s -> ConfirmDialog(R.string.fav_remove_title, stringResource(R.string.fav_remove_body), R.string.fav_remove, { org.unfav = null }) { store.save(s.copy(fav = false), keepDate = true); org.unfav = null } } }
     org.target?.let { id -> store.story(id)?.let { s -> FolderDialog(s.folder, all.map { it.folder }.filter { it.isNotEmpty() }.distinct().sorted(), { org.target = null }) { f -> store.save(s.copy(folder = f), keepDate = true); org.target = null } } }
     setLock?.let { id -> store.story(id)?.let { s -> SetPasswordDialog({ setLock = null }) { pw -> store.save(s.copy(lock = Locks.make(pw))); Locks.open.remove(id); setLock = null } } }
     if (delMany) ConfirmDialog(R.string.delete_many_title, stringResource(R.string.delete_many_body, sel.ids.size), R.string.delete, { delMany = false }) { sel.ids.toList().forEach { store.deleteStory(it) }; sel.clear(); delMany = false }

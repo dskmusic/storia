@@ -450,4 +450,6 @@
     <string name="backup_imported">Importado: %1$d nuevos, %2$d ya existían</string>
     <string name="backup_restart">Reinicia la app para aplicar los ajustes.</string>
     <string name="backup_bad">Ese archivo no es una copia válida de Storia</string>
+    <string name="fav_remove_title">¿Quitar de favoritos?</string>
+    <string name="fav_remove_body">Dejará de aparecer arriba en la lista.</string>
 </resources>

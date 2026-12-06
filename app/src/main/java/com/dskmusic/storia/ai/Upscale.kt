@@ -27,7 +27,8 @@ object Upscale {
     fun run(ctx: Context, src: Bitmap, scale: Int, progress: (Float) -> Unit, cancelled: () -> Boolean): Bitmap {
         require(scale == 2 || scale == 4)
         val assets = ctx.applicationContext.assets
-        var gpu = true
+        // Solo CPU: compilar los shaders de Vulkan (glslang) revienta con std::bad_cast al convivir con el libc++ de ggml en el mismo proceso. El modelo es pequeño y en CPU va bien.
+        var gpu = false
         var handle = NcnnSr.create(assets, PARAM, BIN, gpu)
         if (handle == 0L) error("ncnn create")
         val w = src.width; val h = src.height

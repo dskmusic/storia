@@ -140,7 +140,7 @@ fun CharactersScreen(nav: Nav) {
                                 }
                                 if (!sel.on) {
                                     IconButton({ nav.push(Screen.Chat(startChat(c))) }) { Icon(Icons.Default.ChatBubble, stringResource(R.string.chat_with, c.name), tint = MaterialTheme.colorScheme.primary) }
-                                    ItemMenu({ ren = c.id }, { del = c.id }, fav = c.fav, onFav = { StoriaApp.store.save(c.copy(fav = !c.fav)) }, onFolder = { org.target = c.id })
+                                    ItemMenu({ ren = c.id }, { del = c.id }, fav = c.fav, onFav = { if (c.fav) org.unfav = c.id else StoriaApp.store.save(c.copy(fav = true)) }, onFolder = { org.target = c.id })
                                 }
                             }
                         }
@@ -149,6 +149,7 @@ fun CharactersScreen(nav: Nav) {
                 }
             }
         }
+        org.unfav?.let { id -> StoriaApp.store.character(id)?.let { c -> ConfirmDialog(R.string.fav_remove_title, stringResource(R.string.fav_remove_body), R.string.fav_remove, { org.unfav = null }) { StoriaApp.store.save(c.copy(fav = false)); org.unfav = null } } }
         org.target?.let { id -> StoriaApp.store.character(id)?.let { c -> FolderDialog(c.folder, all.map { it.folder }.filter { it.isNotEmpty() }.distinct().sorted(), { org.target = null }) { f -> StoriaApp.store.save(c.copy(folder = f)); org.target = null } } }
         NoticeHost(notice)
     }

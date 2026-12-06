@@ -6,9 +6,15 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: 'Version (empty = the one in version.properties, e.g. 1.0.0)'
+        description: 'Version (empty = last release + bump, e.g. 1.1.1 -> 1.1.2)'
         required: false
         type: string
+      bump:
+        description: 'Which number to raise when the version is empty'
+        required: false
+        type: choice
+        options: [patch, minor, major]
+        default: patch
       notes:
         description: 'Release notes (optional)'
         required: false
@@ -36,9 +42,26 @@ jobs:
           cache: gradle
       - name: Version
         id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           V="${{ inputs.version_name }}"
-          if [ -z "$V" ]; then V=$(grep -oP '^versionName=\K.*' version.properties | tr -d '\r '); fi
+          if [ -z "$V" ]; then
+            # last app release (tags like v1.2.3; the models release "models-v1" is ignored) + bump
+            LAST=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq '.[].tag_name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -1)
+            if [ -n "$LAST" ]; then
+              IFS=. read -r MA MI PA <<< "$LAST"
+              case "${{ inputs.bump }}" in
+                major) MA=$((MA+1)); MI=0; PA=0 ;;
+                minor) MI=$((MI+1)); PA=0 ;;
+                *) PA=$((PA+1)) ;;
+              esac
+              V="$MA.$MI.$PA"
+              echo "Last release: $LAST -> $V"
+            else
+              V=$(grep -oP '^versionName=\K.*' version.properties | tr -d '\r ')
+            fi
+          fi
           if [ -z "$V" ]; then echo "::error::No version: fill in version.properties or the workflow input"; exit 1; fi
           echo "name=$V" >> "$GITHUB_OUTPUT"
           echo "Version: $V"

@@ -78,6 +78,7 @@ fun ImageViewer(file: File, onRegenerate: (() -> Unit)? = null, onClose: () -> U
     var enhanced by remember { mutableStateOf<Bitmap?>(null) }
     var needFaces by remember { mutableStateOf(false) }
     var confirmRegen by remember { mutableStateOf(false) }
+    var saveAsk by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     fun toast(r: Int) = Toast.makeText(ctx, ctx.getString(r), Toast.LENGTH_SHORT).show()
 
@@ -147,15 +148,13 @@ fun ImageViewer(file: File, onRegenerate: (() -> Unit)? = null, onClose: () -> U
                     if (onRegenerate != null && !enhancing) Button({ confirmRegen = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0x99000000), contentColor = Color.White), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
                         Icon(Icons.Default.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.regenerate))
                     }
-                    IconButton({
-                        val ok = runCatching { ImageIO.save(ctx, BitmapFactory.decodeFile(file.path), StoriaApp.prefs.exportFormat, StoriaApp.prefs.exportQuality) }.getOrNull() != null
-                        Toast.makeText(ctx, ctx.getString(if (ok) R.string.saved_gallery else R.string.err_save), Toast.LENGTH_SHORT).show()
-                    }, colors = c) { Icon(Icons.Default.Download, stringResource(R.string.save)) }
+                    IconButton({ saveAsk = true }, colors = c) { Icon(Icons.Default.Download, stringResource(R.string.save)) }
                     IconButton(onClose, colors = c) { Icon(Icons.Default.Close, stringResource(R.string.close)) }
                 }
             }
         }
     }
+    if (saveAsk) SaveImageDialog(file) { saveAsk = false }
     if (confirmRegen && onRegenerate != null) ConfirmDialog(R.string.regen_title, stringResource(R.string.regen_body), R.string.regenerate, { confirmRegen = false }) { confirmRegen = false; onRegenerate(); onClose() }
     if (needFaces) NeedModelDialog(Catalog.FACES, { needFaces = false }, { needFaces = false }) { needFaces = false; start() }
 }

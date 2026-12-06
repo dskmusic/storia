@@ -426,4 +426,9 @@
     <string name="move_folder">Mover a carpeta…</string>
     <string name="folder_name">Nombre de carpeta</string>
     <string name="folder_none">Sin carpeta</string>
+    <string name="save_title">Guardar en la galería</string>
+    <string name="save_hint">Elige el tamaño. Ampliar se hace en tu móvil y tarda unos segundos.</string>
+    <string name="save_original">Original (%1$d × %2$d)</string>
+    <string name="save_scaled">Ampliar %1$dx (%2$d × %3$d)</string>
+    <string name="upscaling">Ampliando la imagen…</string>
 </resources>

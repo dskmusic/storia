@@ -16,3 +16,11 @@ target_compile_options(storiallm PRIVATE -Wno-deprecated-declarations)
 target_link_libraries(storiallm llama ggml ggml-base android log)
 # Páginas de 16 KB (Android 15+).
 target_link_options(storiallm PRIVATE -Wl,-z,max-page-size=16384)
+
+# Ampliación de imágenes: Real-ESRGAN x4v3 con ncnn (estático, Vulkan en la GPU y CPU como respaldo).
+set(ncnn_DIR ${CMAKE_CURRENT_SOURCE_DIR}/ncnn/${ANDROID_ABI}/lib/cmake/ncnn)
+find_package(ncnn REQUIRED)
+add_library(storiasr SHARED storia_sr.cpp)
+target_link_libraries(storiasr ncnn android)
+# OpenMP estático (no hay libomp.so que empaquetar) y páginas de 16 KB (Android 15+).
+target_link_options(storiasr PRIVATE -static-openmp -fopenmp -Wl,-z,max-page-size=16384)

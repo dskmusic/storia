@@ -426,4 +426,9 @@
     <string name="move_folder">Move to folder…</string>
     <string name="folder_name">Folder name</string>
     <string name="folder_none">No folder</string>
+    <string name="save_title">Save to gallery</string>
+    <string name="save_hint">Choose the size. Enlarging runs on your phone and takes a few seconds.</string>
+    <string name="save_original">Original (%1$d × %2$d)</string>
+    <string name="save_scaled">Enlarge %1$dx (%2$d × %3$d)</string>
+    <string name="upscaling">Enlarging the image…</string>
 </resources>

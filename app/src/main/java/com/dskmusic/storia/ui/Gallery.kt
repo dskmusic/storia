@@ -66,6 +66,7 @@ fun GalleryScreen(nav: Nav) {
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableIntStateOf(0) }
     var open by remember { mutableStateOf<File?>(null) }
+    var saveFile by remember { mutableStateOf<File?>(null) }
     var ren by remember { mutableStateOf<GItem?>(null) }
     var del by remember { mutableStateOf<GItem?>(null) }
     var version by remember { mutableIntStateOf(0) }   // fuerza releer los ficheros tras borrar
@@ -98,10 +99,7 @@ fun GalleryScreen(nav: Nav) {
                             Box(Modifier.align(Alignment.TopEnd).padding(2.dp).background(Color(0x66000000), RoundedCornerShape(50))) {
                                 GalleryMenu(
                                     { ren = g },
-                                    {
-                                        val ok = runCatching { ImageIO.save(ctx, BitmapFactory.decodeFile(g.file.path), StoriaApp.prefs.exportFormat, StoriaApp.prefs.exportQuality) }.getOrNull() != null
-                                        Toast.makeText(ctx, ctx.getString(if (ok) R.string.saved_gallery else R.string.err_save), Toast.LENGTH_SHORT).show()
-                                    },
+                                    { saveFile = g.file },
                                     { del = g },
                                 )
                             }
@@ -114,6 +112,7 @@ fun GalleryScreen(nav: Nav) {
         }
     }
     open?.let { f -> ImageViewer(f) { open = null } }
+    saveFile?.let { f -> SaveImageDialog(f) { saveFile = null } }
     ren?.let { g -> RenameDialog(g.label.ifBlank { g.owner }, { ren = null }) { t -> store.setLabel(g.key, t); ren = null } }
     del?.let { g -> ConfirmDialog(R.string.delete_image_title, stringResource(R.string.delete_image_body), R.string.delete, { del = null }) { store.deleteImage(g.file); del = null; version++ } }
 }

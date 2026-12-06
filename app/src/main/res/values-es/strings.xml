@@ -413,10 +413,10 @@
     <string name="perf_mode">Modo rendimiento</string>
     <string name="perf_mode_hint">Mientras la IA trabaja, sube la prioridad de los hilos del modelo y pide a Android que no baje la velocidad de la CPU. Desactívalo para comparar.</string>
     <string name="threads_title">Hilos de la IA</string>
-    <string name="threads_0">Equilibrado (6)</string>
-    <string name="threads_1">Lectura rápida (6/8)</string>
-    <string name="threads_2">Estable (4)</string>
-    <string name="threads_0_hint">Recomendado. 6 hilos para leer y escribir: el mejor equilibrio medido en un móvil de gama alta.</string>
-    <string name="threads_1_hint">6 hilos para escribir y 8 para leer el prompt. Lee historias largas un 13 % más rápido, pero puede ir peor si el móvil está ocupado o caliente. Pruébalo y compara.</string>
-    <string name="threads_2_hint">4 hilos. Más lento, pero usa menos CPU: pruébalo si el móvil se calienta o se traba con otras apps.</string>
+    <string name="threads_0">Equilibrado</string>
+    <string name="threads_1">Lectura</string>
+    <string name="threads_2">Estable</string>
+    <string name="threads_0_hint">Equilibrado, recomendado. 6 hilos para leer y escribir: el mejor equilibrio medido en un móvil de gama alta.</string>
+    <string name="threads_1_hint">Lectura: 6 hilos para escribir y 8 para leer el prompt. Lee historias largas un 13 % más rápido, pero puede ir peor si el móvil está ocupado o caliente. Pruébalo y compara.</string>
+    <string name="threads_2_hint">Estable: 4 hilos. Más lento, pero usa menos CPU: pruébalo si el móvil se calienta o se traba con otras apps.</string>
 </resources>

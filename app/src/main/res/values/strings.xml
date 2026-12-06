@@ -413,10 +413,10 @@
     <string name="perf_mode">Performance mode</string>
     <string name="perf_mode_hint">While the AI works, raises the priority of the model threads and asks Android not to lower the CPU speed. Turn it off to compare.</string>
     <string name="threads_title">AI threads</string>
-    <string name="threads_0">Balanced (6)</string>
-    <string name="threads_1">Fast reading (6/8)</string>
-    <string name="threads_2">Stable (4)</string>
-    <string name="threads_0_hint">Recommended. 6 threads for reading and writing: the best balance measured on a flagship phone.</string>
-    <string name="threads_1_hint">6 threads to write, 8 to read the prompt. Reads long stories about 13% faster, but it can be worse if the phone is busy or hot. Try it and compare.</string>
-    <string name="threads_2_hint">4 threads. Slower, but uses less CPU: try it if the phone gets hot or other apps stutter.</string>
+    <string name="threads_0">Balanced</string>
+    <string name="threads_1">Fast read</string>
+    <string name="threads_2">Stable</string>
+    <string name="threads_0_hint">Balanced, recommended. 6 threads for reading and writing: the best balance measured on a flagship phone.</string>
+    <string name="threads_1_hint">Fast read: 6 threads to write, 8 to read the prompt. Reads long stories about 13% faster, but it can be worse if the phone is busy or hot. Try it and compare.</string>
+    <string name="threads_2_hint">Stable: 4 threads. Slower, but uses less CPU: try it if the phone gets hot or other apps stutter.</string>
 </resources>

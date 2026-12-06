@@ -13,6 +13,7 @@ documentation, in an "About" screen or in your app's Settings (per section 4(d) 
 Libraries: AndroidX, Jetpack Compose, kotlinx.coroutines and kotlinx.serialization (Apache 2.0).
 llama.cpp / ggml (MIT, Copyright (c) the ggml authors) runs the language model on the CPU; prebuilt arm64 libraries (release b13019) are bundled in the app.
 ONNX Runtime (MIT, Copyright (c) Microsoft Corporation) runs the voice, image and face models on device.
+Image upscaling (2x / 4x) uses Real-ESRGAN general-x4v3 (BSD-3-Clause, Xintao Wang et al.) running on ncnn (BSD-3-Clause, Tencent); the 2.4 MB model ships inside the app.
 sherpa-onnx (k2-fsa, Apache-2.0) runs the text-to-speech engine (static-link AAR v2.0.3).
 CLIP tokenizer vocabulary (vocab.json, merges.txt; OpenAI CLIP, MIT) and GPT-2 vocabulary files (OpenAI, modified MIT) are bundled in the app (assets/clip, assets/gpt2).
 

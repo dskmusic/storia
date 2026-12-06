@@ -5,3 +5,5 @@
 *.aar binary
 *.png binary
 *.jpg binary
+app/src/main/assets/sr/* -text
+app/src/main/cpp/ncnn/** -text

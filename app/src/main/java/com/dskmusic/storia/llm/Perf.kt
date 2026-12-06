@@ -37,6 +37,7 @@ object Perf {
             var tick = 0
             while (run.get()) {
                 if (tick++ % 12 == 0) {   // cada ~0,5 s: hilos nuevos
+                    runCatching { Llm.unpin() }
                     val tids = workerTids()
                     for (t in tids) if (raised.add(t)) runCatching { Process.setThreadPriority(t, -8) }
                     if (hm != null && tids.isNotEmpty() && tids != sessTids) {

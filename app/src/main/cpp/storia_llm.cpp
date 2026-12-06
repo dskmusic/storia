@@ -10,6 +10,9 @@
 #include <string>
 #include <vector>
 #include <cstdio>
+#include <sched.h>
+#include <dirent.h>
+#include <unistd.h>
 #include <cstdlib>
 #include <cstring>
 #include "llama.h"
@@ -27,6 +30,7 @@ const llama_vocab *g_vocab = nullptr;
 // para que estas no borren el prefijo de la principal y no haya que releerlo entero en el siguiente turno.
 std::vector<llama_token> g_slot[2];
 std::atomic<bool> g_cancel{false};
+static int unpinAll();
 std::mutex g_mu;
 bool g_backends = false;
 
@@ -125,6 +129,8 @@ JNIEXPORT void JNICALL Java_com_dskmusic_storia_llm_Llm_nativeFree(JNIEnv *, job
 
 JNIEXPORT void JNICALL Java_com_dskmusic_storia_llm_Llm_nativeCancel(JNIEnv *, jobject) { g_cancel = true; }
 
+JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeUnpin(JNIEnv *, jobject) { return unpinAll(); }
+
 JNIEXPORT void JNICALL Java_com_dskmusic_storia_llm_Llm_nativeResetCache(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lk(g_mu);
     if (g_ctx) llama_memory_clear(llama_get_memory(g_ctx), true);
@@ -137,6 +143,22 @@ JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeCount(JNIEnv *env,
     std::string s = toStr(env, text);
     int n = -llama_tokenize(g_vocab, s.c_str(), (int32_t) s.size(), nullptr, 0, false, true);
     return n < 0 ? 0 : n;
+}
+
+// Algunos sistemas (MIUI) confinan los hilos pesados a 3 núcleos; con 6 hilos del modelo eso los frena hasta 10x. Devolvemos a todos los hilos del proceso el acceso a todos los núcleos.
+static int unpinAll() {
+    const int n = (int) sysconf(_SC_NPROCESSORS_CONF);
+    cpu_set_t all; CPU_ZERO(&all); for (int i = 0; i < n && i < CPU_SETSIZE; i++) CPU_SET(i, &all);
+    int fixed = 0;
+    if (DIR* d = opendir("/proc/self/task")) {
+        while (dirent* e = readdir(d)) {
+            const int tid = atoi(e->d_name); if (tid <= 0) continue;
+            cpu_set_t cur; CPU_ZERO(&cur);
+            if (sched_getaffinity(tid, sizeof cur, &cur) == 0 && CPU_COUNT(&cur) < n && sched_setaffinity(tid, sizeof all, &all) == 0) fixed++;
+        }
+        closedir(d);
+    }
+    return fixed;
 }
 
 // diagnóstico de rendimiento: fallos de página mayores del proceso (si suben mucho, el modelo se está reexpulsando de la RAM) y carga del sistema
@@ -185,6 +207,7 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
     auto tNow = []() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
     const double t0 = tNow();
     const long mf0 = majFaults();
+    { const int fx = unpinAll(); if (fx > 0) LOGI("hilos liberados de un confinamiento de núcleos: %d", fx); }
     const size_t newToks = toks.size() - common;
     const size_t chunk = 256;   // el abort_callback corta también a mitad de un lote; tras cancelar se conserva lo ya leído
     // modelos híbridos/recurrentes (LFM2, Falcon-H1, Granite-H) no pueden recortar a medias: si falla, se vacía la ranura entera

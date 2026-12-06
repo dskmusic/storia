@@ -23,6 +23,7 @@ object Llm {
     private external fun nativeLoad(path: String, nCtx: Int, nThreads: Int, libDir: String): String
     private external fun nativeFree()
     private external fun nativeCancel()
+    private external fun nativeUnpin(): Int
     private external fun nativeResetCache()
     private external fun nativeCount(text: ByteArray): Int
     private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, cb: Sink, prog: ProgSink): ByteArray?
@@ -51,6 +52,8 @@ object Llm {
 
     fun free() { if (loaded != null) { nativeFree(); loaded = null } }
     fun cancel() = nativeCancel()
+    /** Devuelve a los hilos del proceso el acceso a todos los núcleos (si el sistema los había confinado). */
+    fun unpin(): Int = if (loaded != null) nativeUnpin() else 0
     fun resetCache() = nativeResetCache()
     fun count(text: String): Int = if (loaded == null) text.length / 3 else nativeCount(text.toByteArray())
 

@@ -439,7 +439,7 @@
     <string name="tut8_t">Contenido y filtros</string>
     <string name="tut8_b">El modelo por defecto no tiene censura, así que decides tú qué crear. El contenido sexual con menores siempre se bloquea. Protege chats e historias privados con contraseña y haz copia de seguridad desde Ajustes.</string>
     <string name="backup_title">Copia de seguridad</string>
-    <string name="backup_hint">Exporta todo (personajes, chats, historias, imágenes, audios y ajustes) a un archivo .storia, o importa uno. Los modelos de IA no se incluyen. El archivo no va cifrado.</string>
+    <string name="backup_hint">Exporta todo (personajes, chats, historias, imágenes, audios, caras guardadas y ajustes) a un archivo .storia, o importa uno. Los modelos de IA no se incluyen. El archivo no va cifrado.</string>
     <string name="backup_export">Exportar</string>
     <string name="backup_import">Importar</string>
     <string name="backup_working">Trabajando…</string>

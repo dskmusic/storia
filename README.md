@@ -28,7 +28,7 @@ All inference happens **on the device**: your chats, stories, images and voices 
 The default language model is **uncensored** (Qwen3 abliterated): it does not refuse requests, so you are responsible for what you create. Requests that involve minors in sexual contexts are blocked. See [NOTICE](NOTICE) for the licenses and use restrictions of every model.
 
 ## AI models
-Models are **not** in the APK or in the repository. The catalog is data (`app/src/main/assets/models.json`, pinned URLs + SHA-256); files come from their original source and from the repository's [`models-v1` release](https://github.com/dskmusic/storia/releases/tag/models-v1).
+Models are **not** in the APK or in the repository (one small exception: the 2.4 MB Real-ESRGAN upscaler ships in the app). The catalog is data (`app/src/main/assets/models.json`, pinned URLs + SHA-256); files come from their original source and from the repository's [`models-v1` release](https://github.com/dskmusic/storia/releases/tag/models-v1).
 
 | Role | Model | Size |
 |---|---|---|

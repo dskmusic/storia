@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         // abrir la app desde el icono (no volver de recientes): memoria limpia
         if (savedInstanceState == null && intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) Thread { com.dskmusic.storia.llm.Resident.tryReleaseAll() }.start()
         enableEdgeToEdge()
-        handleView(intent)
+        if (savedInstanceState == null) handleView(intent)
         setContent { StoriaTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize().imePadding().clearFocusOnTap()) { ClearFocusOnStop(); Root(); com.dskmusic.storia.ui.BackupImportHost() } } } }
     }
 

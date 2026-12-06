@@ -28,7 +28,7 @@ Toda la inferencia ocurre **en el dispositivo**: tus chats, historias, imágenes
 El modelo de lenguaje por defecto es **sin censura** (Qwen3 abliterado): no rechaza peticiones, así que eres responsable de lo que creas. Se bloquean las peticiones que implican a menores en contextos sexuales. Consulta [NOTICE](NOTICE) para las licencias y restricciones de uso de cada modelo.
 
 ## Modelos de IA
-Los modelos **no** están en el APK ni en el repositorio. El catálogo son datos (`app/src/main/assets/models.json`, URL fijadas + SHA-256); los ficheros vienen de su origen y de la [release `models-v1`](https://github.com/dskmusic/storia/releases/tag/models-v1) del repositorio.
+Los modelos **no** están en el APK ni en el repositorio (una pequeña excepción: el ampliador Real-ESRGAN de 2,4 MB va dentro de la app). El catálogo son datos (`app/src/main/assets/models.json`, URL fijadas + SHA-256); los ficheros vienen de su origen y de la [release `models-v1`](https://github.com/dskmusic/storia/releases/tag/models-v1) del repositorio.
 
 | Uso | Modelo | Tamaño |
 |---|---|---|

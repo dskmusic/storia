@@ -22,7 +22,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Copia de seguridad `.storia`: un ZIP con `manifest.json`, `settings.json`, `storia/{characters,chats,stories}/<id>.json`, `storia/labels.json`
- * y `media/<id>/…`. No va cifrado (las contraseñas de chats e historias viajan como hash con sal, como en el móvil). Los modelos de IA no se incluyen.
+ * y `media/<id>/…` y `caras/…` (caras guardadas). No va cifrado (las contraseñas de chats e historias viajan como hash con sal, como en el móvil). Los modelos de IA no se incluyen.
  */
 object Backup {
     const val EXT = "storia"
@@ -37,8 +37,8 @@ object Backup {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("storia", Context.MODE_PRIVATE)
 
     fun export(ctx: Context, out: OutputStream, onProgress: (Float) -> Unit = {}) {
-        val storiaDir = File(ctx.filesDir, "storia"); val mediaDir = File(ctx.filesDir, "media")
-        val files = (storiaDir.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }.map { "storia/" + it.relativeTo(storiaDir).invariantSeparatorsPath to it }.toList() +
+        val storiaDir = File(ctx.filesDir, "storia"); val mediaDir = File(ctx.filesDir, "media"); val facesDir = File(ctx.filesDir, "caras")
+        val files = (facesDir.walkTopDown().filter { it.isFile }.map { "caras/" + it.relativeTo(facesDir).invariantSeparatorsPath to it }.toList() + storiaDir.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }.map { "storia/" + it.relativeTo(storiaDir).invariantSeparatorsPath to it }.toList() +
             mediaDir.walkTopDown().filter { it.isFile }.map { "media/" + it.relativeTo(mediaDir).invariantSeparatorsPath to it }.toList())
         ZipOutputStream(out.buffered()).use { z ->
             fun text(name: String, s: String) { z.putNextEntry(ZipEntry(name)); z.write(s.toByteArray()); z.closeEntry() }
@@ -77,6 +77,7 @@ object Backup {
         var added = 0; var skipped = 0; var settings = false; var checked = false
         val storiaDir = File(ctx.filesDir, "storia"); val mediaDir = File(ctx.filesDir, "media")
         var labelsText: String? = null
+        var facesAdded = false
         ZipInputStream(input.buffered()).use { z ->
             while (true) {
                 val e = z.nextEntry ?: break
@@ -109,6 +110,10 @@ object Backup {
                         File(storiaDir, p[1]).apply { mkdirs() }.let { File(it, p[2]).writeBytes(bytes) }
                         added++; addedOwners.add(id)
                     }
+                    p.size == 2 && p[0] == "caras" && Regex("[A-Za-z0-9_-]{1,80}\\.(json|bin|jpg)").matches(p[1]) -> {
+                        val f = File(File(ctx.filesDir, "caras").apply { mkdirs() }, p[1])
+                        if (!f.exists()) { f.outputStream().use { z.copyTo(it) }; facesAdded = true }
+                    }
                     p.size == 3 && p[0] == "media" && idRe.matches(p[1]) && p[2].isNotEmpty() -> {
                         if (p[1] in skippedOwners) continue
                         File(mediaDir, p[1]).apply { mkdirs() }.let { d -> File(d, p[2]).outputStream().use { z.copyTo(it) } }
@@ -129,6 +134,7 @@ object Backup {
             }
         }
         store.reload()
+        if (facesAdded) com.dskmusic.storia.StoriaApp.faces.reload()
         return Result(added, skipped, settings)
     }
 

@@ -188,16 +188,16 @@ class Store(private val ctx: Context) {
         characters.sortBy { it.name.lowercase() }
     }
 
-    fun save(c: Chat) {
-        val x = c.copy(updated = System.currentTimeMillis())
+    fun save(c: Chat, keepDate: Boolean = false) {
+        val x = if (keepDate) c else c.copy(updated = System.currentTimeMillis())
         write("chats", x.id, json.encodeToString(x))
         val i = chats.indexOfFirst { it.id == x.id }
         if (i >= 0) chats.removeAt(i)
         chats.add(0, x)
     }
 
-    fun save(s: Story) {
-        val x = s.copy(updated = System.currentTimeMillis())
+    fun save(s: Story, keepDate: Boolean = false) {
+        val x = if (keepDate) s else s.copy(updated = System.currentTimeMillis())
         write("stories", x.id, json.encodeToString(x))
         val i = stories.indexOfFirst { it.id == x.id }
         if (i >= 0) stories.removeAt(i)

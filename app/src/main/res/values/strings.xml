@@ -439,7 +439,7 @@
     <string name="tut8_t">Content and filters</string>
     <string name="tut8_b">The default model is uncensored, so you decide what to create. Sexual content involving minors is always blocked. Protect private chats and stories with a password, and back everything up from Settings.</string>
     <string name="backup_title">Backup</string>
-    <string name="backup_hint">Export everything (characters, chats, stories, images, audio and settings) to a .storia file, or import one. AI models are not included. The file is not encrypted.</string>
+    <string name="backup_hint">Export everything (characters, chats, stories, images, audio, saved faces and settings) to a .storia file, or import one. AI models are not included. The file is not encrypted.</string>
     <string name="backup_export">Export</string>
     <string name="backup_import">Import</string>
     <string name="backup_working">Working…</string>

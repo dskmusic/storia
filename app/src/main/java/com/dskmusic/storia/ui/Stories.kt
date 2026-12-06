@@ -16,8 +16,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Female
-import androidx.compose.material.icons.filled.Male
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.RocketLaunch
@@ -115,10 +113,12 @@ fun StoryNewScreen(nav: Nav) {
                             if (!Engine.llmReady()) { needModel = true; return@OutlinedButton }
                             Creator.idea(ctx, genres.getOrNull(genre).orEmpty(), lang)
                         }, enabled = !busy) { Icon(Icons.Default.Casino, null, Modifier.size(18.dp)); Text(stringResource(R.string.random_idea), Modifier.padding(start = 6.dp), maxLines = 1) }
-                        Spacer(Modifier.weight(1f))
-                        Icon(Icons.Default.RecordVoiceOver, stringResource(R.string.narrator_voice), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                        FilterChip(narrator == "f", { narrator = "f" }, { Icon(Icons.Default.Female, stringResource(R.string.gender_f), Modifier.size(18.dp)) })
-                        FilterChip(narrator == "m", { narrator = "m" }, { Icon(Icons.Default.Male, stringResource(R.string.gender_m), Modifier.size(18.dp)) })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.RecordVoiceOver, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.narrator_voice), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        FilterChip(narrator == "f", { narrator = "f" }, { Text(stringResource(R.string.gender_f)) })
+                        FilterChip(narrator == "m", { narrator = "m" }, { Text(stringResource(R.string.gender_m)) })
                     }
                 }
                 Button({

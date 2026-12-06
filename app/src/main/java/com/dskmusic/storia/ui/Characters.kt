@@ -9,8 +9,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.Male
-import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChatBubble
@@ -172,8 +170,8 @@ fun CharEditScreen(id: String?, nav: Nav) {
                     OutlinedTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), leadingIcon = { Icon(Icons.Default.Person, null) }, label = { Text(stringResource(R.string.char_name)) })
                     Text(stringResource(R.string.char_gender), style = MaterialTheme.typography.labelLarge)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(gender == "f", { gender = "f" }, { Text(stringResource(R.string.gender_f)) }, Modifier.weight(1f), leadingIcon = { Icon(Icons.Default.Female, null, Modifier.size(18.dp)) })
-                        FilterChip(gender == "m", { gender = "m" }, { Text(stringResource(R.string.gender_m)) }, Modifier.weight(1f), leadingIcon = { Icon(Icons.Default.Male, null, Modifier.size(18.dp)) })
+                        FilterChip(gender == "f", { gender = "f" }, { Text(stringResource(R.string.gender_f)) }, Modifier.weight(1f))
+                        FilterChip(gender == "m", { gender = "m" }, { Text(stringResource(R.string.gender_m)) }, Modifier.weight(1f))
                     }
                 }
                 SectionCard(R.string.sec_mind, Icons.Default.Psychology) {

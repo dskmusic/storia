@@ -104,6 +104,12 @@ fun SettingsScreen(nav: Nav) {
             if (p.exportFormat != 0) LabeledSlider(stringResource(R.string.quality), p.exportQuality.toFloat(), 50f..100f, "${p.exportQuality} %") { p.exportQuality = it.toInt() }
             Text(stringResource(R.string.export_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
+            OutlinedButton({
+                val text = com.dskmusic.storia.llm.Report.build(ctx)
+                (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Storia", text))
+                android.widget.Toast.makeText(ctx, ctx.getString(R.string.report_copied), android.widget.Toast.LENGTH_SHORT).show()
+            }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.report_btn)) }
+            Text(stringResource(R.string.report_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton({ nav.push(Screen.Tutorial) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.replay_tutorial)) }
             OutlinedButton({ nav.push(Screen.Help) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.help)) }
             HorizontalDivider()

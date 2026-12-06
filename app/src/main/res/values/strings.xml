@@ -431,4 +431,7 @@
     <string name="save_original">Original (%1$d × %2$d)</string>
     <string name="save_scaled">Enlarge %1$dx (%2$d × %3$d)</string>
     <string name="upscaling">Enlarging the image…</string>
+    <string name="report_btn">Copy performance report</string>
+    <string name="report_hint">Copies device info, AI settings and the last generation speeds (no chat or story text) so you can paste it when asking for help.</string>
+    <string name="report_copied">Report copied</string>
 </resources>

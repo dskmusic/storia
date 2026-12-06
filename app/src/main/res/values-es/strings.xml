@@ -431,4 +431,7 @@
     <string name="save_original">Original (%1$d × %2$d)</string>
     <string name="save_scaled">Ampliar %1$dx (%2$d × %3$d)</string>
     <string name="upscaling">Ampliando la imagen…</string>
+    <string name="report_btn">Copiar informe de rendimiento</string>
+    <string name="report_hint">Copia datos del móvil, los ajustes de IA y la velocidad de las últimas generaciones (sin textos de chats ni historias) para pegarlo al pedir ayuda.</string>
+    <string name="report_copied">Informe copiado</string>
 </resources>

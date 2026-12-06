@@ -14,11 +14,12 @@
 
 ## Funciones
 - **Chat** con personajes que creas tú (o inventa la IA): respuestas en streaming, memoria con resúmenes automáticos, voz propia y "ilustrar este mensaje" para dibujar la escena. Busca, ordena, renombra y exporta cada chat.
-- **Historias interactivas**: la IA narra, ofrece opciones y también puedes escribir tu propia acción. Turnos estructurados (JSON con gramática), mundo y personajes a partir de una idea, deshacer, resumen automático para que no olvide nada, ilustración opcional de cada turno, portada y retratos. Estado en tiempo real mientras piensa.
+- **Historias interactivas**: la IA narra, ofrece opciones y también puedes escribir tu propia acción. Turnos estructurados (JSON con gramática), mundo y personajes a partir de una idea (premisa aleatoria, género personalizado), opciones del protagonista (género, nombre), duración, complejidad, dificultad y persona narrativa, deshacer, resumen automático para que no olvide nada, ilustración opcional de cada turno, portada y retratos. Toca un personaje de la historia para ver su ficha y **chatear con él**. Estado en tiempo real mientras piensa.
 - **Voces**: texto a voz bajo demanda (Supertonic 3, 31 idiomas, 10 voces). El género de la voz coincide con el del personaje; en las historias cada personaje lee sus diálogos con su voz.
 - **Imágenes**: SDXS en un solo paso de difusión (unos 8 s por imagen en un móvil de gama alta). **Mejorar caras** (GFPGAN) desde el visor a pantalla completa, con deslizador antes/después y zoom; si te quedas con la mejora, se actualiza en todos los sitios donde aparece la imagen.
 - **Exportar**: libro en PDF (portada generada, personajes, imágenes y capítulos), chats e historias en texto, y un ZIP completo con audios, PDF, imágenes y textos. Guarda imágenes en la galería del móvil.
 - Galería con búsqueda, orden y renombrado; visor a pantalla completa con zoom.
+- **Selector de modelo** con tarjetas (velocidad, tamaño, sin censura/oficial, idiomas), selección múltiple para borrar chats, historias y personajes, un registro de nombres e ideas para que los nombres generados sean variados (se borra en Ajustes), liberación automática de memoria antes de los trabajos pesados de IA y un modo rendimiento para los hilos del modelo.
 - Español / inglés, tema claro / oscuro / OLED, modo vertical, cronómetros en todo lo que hace la IA, botones de parar y trabajos en segundo plano con notificación.
 
 ## Privacidad y contenido de IA

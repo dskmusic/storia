@@ -63,12 +63,12 @@ object Engine {
     }
 
     /** Genera dentro de una [session]. Cancelable: al cancelar la corrutina se corta el JNI. */
-    private suspend fun gen(msgs: List<ChatML.M>, grammar: String?, maxTokens: Int, temp: Float = StoriaApp.prefs.temp / 100f, onText: (String) -> Boolean = { true }): String {
+    private suspend fun gen(msgs: List<ChatML.M>, grammar: String?, maxTokens: Int, temp: Float = StoriaApp.prefs.temp / 100f, slot: Int = 1, onText: (String) -> Boolean = { true }): String {
         val prompt = ChatML.build(msgs)
         val t0 = System.nanoTime()
         return withContext(Dispatchers.Default) {
             val job = async(Dispatchers.Default) {
-                try { Llm.generate(prompt, grammar, maxTokens, temp, onText = onText) } catch (e: OutOfMemoryError) { null }
+                try { Llm.generate(prompt, grammar, maxTokens, temp, slot = slot, onText = onText) } catch (e: OutOfMemoryError) { null }
             }
             try {
                 val out = job.await() ?: throw AiException(R.string.err_ai)
@@ -120,7 +120,7 @@ object Engine {
             chat = chat.copy(summary = s, summarized = upto)
         }
         var acc = ""
-        val out = gen(build(chat), null, 320) { acc += it; onText(acc); true }.trim()
+        val out = gen(build(chat), null, 320, slot = 0) { acc += it; onText(acc); true }.trim()
         ChatReply(out, chat)
     }
 
@@ -286,10 +286,10 @@ object Engine {
         onPhase(0)
         // fase según lo ya escrito del JSON: 1 narración, 2 opciones, 3 imagen/estado
         fun phase(b: String) = when { b.contains("\"state\"") || b.contains("\"image\"") -> 3; b.contains("\"options\"") -> 2; b.contains("\"narration\"") -> 1; else -> 0 }
-        var raw = gen(build(s), g, 520) { acc += it; onNarration(narrationSoFar(acc)); onPhase(phase(acc)); true }
+        var raw = gen(build(s), g, 520, slot = 0) { acc += it; onNarration(narrationSoFar(acc)); onPhase(phase(acc)); true }
         var t = parseTurn(raw, act, s)
         if (t == null) {   // reintento una vez con más frialdad
-            raw = gen(build(s), g, 520, 0.5f) { acc = it; true }
+            raw = gen(build(s), g, 520, 0.5f, slot = 0) { acc = it; true }
             t = parseTurn(raw, act, s) ?: throw AiException(R.string.err_ai)
         }
         TurnResult(t, s.copy(state = t.state.ifBlank { s.state }))

@@ -20,7 +20,9 @@ namespace {
 llama_model *g_model = nullptr;
 llama_context *g_ctx = nullptr;
 const llama_vocab *g_vocab = nullptr;
-std::vector<llama_token> g_cached;          // tokens que están en el KV-cache (secuencia 0)
+// Dos "ranuras" de KV-cache (secuencias 0 y 1): la 0 es la conversación/historia principal, la 1 las tareas auxiliares (prompt de imagen, traducciones…),
+// para que estas no borren el prefijo de la principal y no haya que releerlo entero en el siguiente turno.
+std::vector<llama_token> g_slot[2];
 std::atomic<bool> g_cancel{false};
 std::mutex g_mu;
 bool g_backends = false;
@@ -59,7 +61,17 @@ void freeAll() {
     if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     g_vocab = nullptr;
-    g_cached.clear();
+    g_slot[0].clear(); g_slot[1].clear();
+}
+
+// Decodifica [n] tokens de la secuencia [seq] a partir de la posición [pos0]; logits solo del último si [last].
+int decodeSeq(const llama_token *t, int n, int pos0, int seq, bool last) {
+    llama_batch b = llama_batch_init(n, 0, 1);
+    for (int k = 0; k < n; k++) { b.token[k] = t[k]; b.pos[k] = pos0 + k; b.n_seq_id[k] = 1; b.seq_id[k][0] = seq; b.logits[k] = (last && k == n - 1) ? 1 : 0; }
+    b.n_tokens = n;
+    int rc = llama_decode(g_ctx, b);
+    llama_batch_free(b);
+    return rc;
 }
 }  // namespace
 
@@ -87,8 +99,10 @@ Java_com_dskmusic_storia_llm_Llm_nativeLoad(JNIEnv *env, jobject, jstring path, 
     g_vocab = llama_model_get_vocab(g_model);
     llama_context_params cp = llama_context_default_params();
     cp.n_ctx = (uint32_t) nCtx;
-    cp.n_batch = 256;
-    cp.n_ubatch = 256;
+    cp.n_batch = 512;
+    cp.n_ubatch = 512;
+    cp.n_seq_max = 2;
+    cp.kv_unified = true;   // las dos secuencias comparten las N_CTX celdas
     cp.n_threads = nThreads;
     cp.n_threads_batch = nThreads;   // con 8 hilos el prompt iba +14 % en reposo, pero con el móvil cargado las esperas entre hilos lo empeoran
     cp.abort_callback = abortCb;
@@ -110,7 +124,7 @@ JNIEXPORT void JNICALL Java_com_dskmusic_storia_llm_Llm_nativeCancel(JNIEnv *, j
 JNIEXPORT void JNICALL Java_com_dskmusic_storia_llm_Llm_nativeResetCache(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lk(g_mu);
     if (g_ctx) llama_memory_clear(llama_get_memory(g_ctx), true);
-    g_cached.clear();
+    g_slot[0].clear(); g_slot[1].clear();
 }
 
 JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeCount(JNIEnv *env, jobject, jbyteArray text) {
@@ -125,10 +139,12 @@ JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeCount(JNIEnv *env,
 // Devuelve el texto generado (UTF-8) o null si falló; "" si se canceló sin texto.
 JNIEXPORT jbyteArray JNICALL
 Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray prompt, jbyteArray grammar, jint maxTokens,
-                                                  jfloat temp, jfloat topP, jfloat repeat, jint seed, jobject cb) {
+                                                  jfloat temp, jfloat topP, jfloat repeat, jint seed, jint slotArg, jobject cb) {
     std::lock_guard<std::mutex> lk(g_mu);
     if (!g_ctx) return nullptr;
     g_cancel = false;
+    const int slot = slotArg == 1 ? 1 : 0;
+    std::vector<llama_token> &cached = g_slot[slot];
     jclass cls = env->GetObjectClass(cb);
     jmethodID onText = env->GetMethodID(cls, "onText", "([B)Z");
     std::string ptxt = toStr(env, prompt), gram = toStr(env, grammar);
@@ -145,22 +161,32 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
         LOGE("prompt demasiado largo: %d + %d > %u", n, (int) maxTokens, nCtx);
         return nullptr;
     }
-    size_t common = 0;
-    while (common < g_cached.size() && common < toks.size() - 1 && g_cached[common] == toks[common]) common++;   // al menos 1 token nuevo
+    // la otra ranura ocupa celdas del mismo cache: si no cabe todo, se sacrifica (es la auxiliar o la principal, la que no se esté usando)
+    const int other = 1 - slot;
     llama_memory_t mem = llama_get_memory(g_ctx);
-    if (!llama_memory_seq_rm(mem, 0, (llama_pos) common, -1)) { llama_memory_clear(mem, true); common = 0; }
-    g_cached.resize(common);
+    if ((uint32_t) n + (uint32_t) maxTokens + (uint32_t) g_slot[other].size() > nCtx) {
+        llama_memory_seq_rm(mem, other, -1, -1);
+        g_slot[other].clear();
+    }
+    size_t common = 0;
+    while (common < cached.size() && common < toks.size() - 1 && cached[common] == toks[common]) common++;   // al menos 1 token nuevo
+    if (!llama_memory_seq_rm(mem, slot, (llama_pos) common, -1)) { llama_memory_seq_rm(mem, slot, -1, -1); common = 0; }
+    cached.resize(common);
 
     auto tNow = []() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
     const double t0 = tNow();
     const size_t newToks = toks.size() - common;
-    const size_t chunk = 64;   // trozos pequeños para poder cancelar a mitad de la lectura del prompt
+    const size_t chunk = 512;   // el abort_callback corta también a mitad de un lote; tras cancelar se conserva lo ya leído
+    auto dropPartial = [&]() { llama_memory_seq_rm(mem, slot, (llama_pos) cached.size(), -1); };
     for (size_t i = common; i < toks.size(); i += chunk) {
-        if (g_cancel) { g_cached.clear(); llama_memory_clear(mem, true); return toBytes(env, ""); }
+        if (g_cancel) { dropPartial(); return toBytes(env, ""); }
         size_t m = std::min(chunk, toks.size() - i);
-        llama_batch b = llama_batch_get_one(toks.data() + i, (int32_t) m);
-        if (llama_decode(g_ctx, b) != 0) { g_cached.clear(); llama_memory_clear(mem, true); LOGE("decode(prompt) falló"); return g_cancel ? toBytes(env, "") : nullptr; }
-        g_cached.insert(g_cached.end(), toks.begin() + (long) i, toks.begin() + (long) (i + m));
+        if (decodeSeq(toks.data() + i, (int) m, (int) i, slot, i + m == toks.size()) != 0) {
+            dropPartial();
+            if (g_cancel) return toBytes(env, "");
+            LOGE("decode(prompt) falló"); return nullptr;
+        }
+        cached.insert(cached.end(), toks.begin() + (long) i, toks.begin() + (long) (i + m));
     }
 
     const double t1 = tNow();
@@ -180,9 +206,11 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
     std::string out, pending;
     char buf[256];
     bool stop = false;
+    int nOut = 0;
     for (int i = 0; i < maxTokens && !stop; i++) {
         if (g_cancel) break;
         llama_token t = llama_sampler_sample(smpl, g_ctx, -1);
+        nOut++;
         if (llama_vocab_is_eog(g_vocab, t)) break;
         int len = llama_token_to_piece(g_vocab, t, buf, (int32_t) sizeof(buf), 0, false);
         if (len > 0) pending.append(buf, (size_t) len);
@@ -197,13 +225,12 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
             if (env->ExceptionCheck()) { env->ExceptionClear(); stop = true; }
             else if (!cont) stop = true;
         }
-        llama_batch b = llama_batch_get_one(&t, 1);
-        if (llama_decode(g_ctx, b) != 0) break;
-        g_cached.push_back(t);
+        if (decodeSeq(&t, 1, (int) cached.size(), slot, true) != 0) { dropPartial(); break; }
+        cached.push_back(t);
     }
     llama_sampler_free(smpl);
     const double t2 = tNow();
-    LOGI("gen: prompt %zu tok nuevos (%zu en cache) %.1f s = %.1f tok/s | salida %zu chars %.1f s", newToks, common, t1 - t0, newToks / std::max(t1 - t0, 1e-3), out.size(), t2 - t1);
+    LOGI("gen[%d]: prompt %zu tok nuevos (%zu en cache) %.1f s = %.1f tok/s | salida %zu chars %d tok %.1f s = %.1f tok/s", slot, newToks, common, t1 - t0, newToks / std::max(t1 - t0, 1e-3), out.size(), nOut, t2 - t1, nOut / std::max(t2 - t1, 1e-3));
     return toBytes(env, out);
 }
 

@@ -19,7 +19,7 @@ object Llm {
     private external fun nativeCancel()
     private external fun nativeResetCache()
     private external fun nativeCount(text: ByteArray): Int
-    private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, cb: Sink): ByteArray?
+    private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, cb: Sink): ByteArray?
 
     @Volatile private var loaded: String? = null
     val isLoaded get() = loaded != null
@@ -44,10 +44,10 @@ object Llm {
 
     /**
      * Genera a partir de [prompt] (ya con la plantilla ChatML). [grammar] GBNF opcional (raíz "root"). [onText] recibe cada trozo de texto y devuelve false para parar.
-     * Devuelve el texto completo (o null si falló). Bloquea: llamar desde un hilo de fondo.
+     * [slot]: 0 = conversación/historia principal, 1 = tareas auxiliares (cada una con su propio KV-cache). Devuelve el texto completo (o null si falló). Bloquea: llamar desde un hilo de fondo.
      */
-    fun generate(prompt: String, grammar: String?, maxTokens: Int, temp: Float = 0.75f, topP: Float = 0.9f, repeat: Float = 1.08f, seed: Int = (System.nanoTime() and 0x7FFFFFFF).toInt(), onText: (String) -> Boolean = { true }): String? {
-        val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed) { b -> onText(String(b, Charsets.UTF_8)) }
+    fun generate(prompt: String, grammar: String?, maxTokens: Int, temp: Float = 0.75f, topP: Float = 0.9f, repeat: Float = 1.08f, seed: Int = (System.nanoTime() and 0x7FFFFFFF).toInt(), slot: Int = 0, onText: (String) -> Boolean = { true }): String? {
+        val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed, slot) { b -> onText(String(b, Charsets.UTF_8)) }
         return out?.let { String(it, Charsets.UTF_8) }
     }
 }

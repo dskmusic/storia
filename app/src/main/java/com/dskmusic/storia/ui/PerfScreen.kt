@@ -74,11 +74,12 @@ fun PerfScreen(nav: Nav) {
     val group = when (kind) { "text" -> Catalog.LLM; "image" -> Catalog.GEN; else -> Catalog.TTS }
     val ready = mm.variants(group).filter { mm.isReady(it.id) }
     if (ready.none { it.id == model }) model = ready.firstOrNull { it.id == mm.selected(group)?.id }?.id ?: ready.firstOrNull()?.id.orEmpty()
-    val running = job?.isActive == true
+    var running by remember { mutableStateOf(false) }
 
     fun measure() {
         val def = mm.def(model) ?: return
         val prev = StoriaApp.prefs.model(group)
+        running = true
         job = scope.launch {
             Telemetry.benchmarking = true; sample = ""; sampleImg = null
             try {
@@ -113,7 +114,7 @@ fun PerfScreen(nav: Nav) {
             } catch (e: kotlinx.coroutines.CancellationException) { status = ctx.getString(R.string.perf_stopped); Llm.cancel(); throw e
             } catch (e: AiException) { status = ctx.getString(e.res)
             } catch (e: Throwable) { android.util.Log.e("Storia", "bench failed", e); status = ctx.getString(R.string.err_ai)
-            } finally { Telemetry.benchmarking = false; StoriaApp.prefs.setModel(group, prev) }
+            } finally { running = false; Telemetry.benchmarking = false; StoriaApp.prefs.setModel(group, prev) }
         }
     }
 

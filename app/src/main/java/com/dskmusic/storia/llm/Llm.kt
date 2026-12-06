@@ -3,6 +3,9 @@ package com.dskmusic.storia.llm
 import android.content.Context
 import com.dskmusic.storia.StoriaApp
 import com.dskmusic.storia.ai.Catalog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 
 /** Progreso de la lectura del prompt: [done] de [total] tokens nuevos. */
 fun interface ProgSink { fun onProgress(done: Int, total: Int) }
@@ -30,6 +33,8 @@ object Llm {
     /** Familia de plantilla del modelo cargado: "gemma", "llama" o "chatml". */
     @Volatile var family = "chatml"; private set
     val isLoaded get() = loaded != null
+    /** Tokens por segundo de la escritura en curso (solo informativo; 0 si no se está escribiendo). */
+    var tps by mutableFloatStateOf(0f); private set
 
     /** Carga el modelo elegido si no lo está ya. Devuelve null si todo va bien o el motivo del fallo. */
     @Synchronized fun ensure(ctx: Context): String? {
@@ -54,8 +59,15 @@ object Llm {
      * [slot]: 0 = conversación/historia principal, 1 = tareas auxiliares (cada una con su propio KV-cache). Devuelve el texto completo (o null si falló). Bloquea: llamar desde un hilo de fondo.
      */
     fun generate(prompt: String, grammar: String?, maxTokens: Int, temp: Float = 0.75f, topP: Float = 0.9f, repeat: Float = 1.08f, seed: Int = (System.nanoTime() and 0x7FFFFFFF).toInt(), slot: Int = 0, onRead: (Int, Int) -> Unit = { _, _ -> }, onText: (String) -> Boolean = { true }): String? {
-        val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed, slot, { b -> onText(String(b, Charsets.UTF_8)) }, { d, t -> onRead(d, t) })
-        return out?.let { String(it, Charsets.UTF_8) }
+        var t0 = 0L; var n = 0
+        try {
+            val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed, slot, { b ->
+                val now = System.nanoTime()
+                if (t0 == 0L) t0 = now else if (++n >= 3 && now > t0) tps = n * 1e9f / (now - t0)
+                onText(String(b, Charsets.UTF_8))
+            }, { d, t -> onRead(d, t) })
+            return out?.let { String(it, Charsets.UTF_8) }
+        } finally { tps = 0f }
     }
 }
 

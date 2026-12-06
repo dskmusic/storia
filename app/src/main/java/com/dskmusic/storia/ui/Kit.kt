@@ -186,7 +186,8 @@ fun LiveTimer(modifier: Modifier = Modifier, key: String? = null) {
     var now by remember { mutableLongStateOf(start) }
     LaunchedEffect(Unit) { while (true) { delay(250); now = System.currentTimeMillis() } }
     val t = (now - start) / 1000
-    Text("⏱ %d:%02d".format(t / 60, t % 60), modifier, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val tps = com.dskmusic.storia.llm.Llm.tps
+    Text("⏱ %d:%02d".format(t / 60, t % 60) + if (tps > 0f) "  ·  %.1f tok/s".format(tps) else "", modifier, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** "", ".", "..", "..." en bucle: el "…" animado mientras la IA aún no ha escrito nada. */

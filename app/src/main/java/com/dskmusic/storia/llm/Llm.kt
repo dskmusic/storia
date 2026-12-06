@@ -25,6 +25,7 @@ object Llm {
     private external fun nativeFree()
     private external fun nativeCancel()
     private external fun nativeUnpin(): Int
+    private external fun nativeStats(): DoubleArray
     private external fun nativeResetCache()
     private external fun nativeCount(text: ByteArray): Int
     private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, cb: Sink, prog: ProgSink): ByteArray?
@@ -67,14 +68,25 @@ object Llm {
      */
     fun generate(prompt: String, grammar: String?, maxTokens: Int, temp: Float = 0.75f, topP: Float = 0.9f, repeat: Float = 1.08f, seed: Int = (System.nanoTime() and 0x7FFFFFFF).toInt(), slot: Int = 0, onRead: (Int, Int) -> Unit = { _, _ -> }, onText: (String) -> Boolean = { true }): String? {
         var t0 = 0L; var n = 0
+        val started = System.currentTimeMillis()
+        Telemetry.begin(loaded.orEmpty())
         try {
             val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed, slot, { b ->
                 val now = System.nanoTime()
                 if (t0 == 0L) t0 = now else if (++n >= 3 && now > t0) tps = n * 1e9f / (now - t0)
-                onText(String(b, Charsets.UTF_8))
-            }, { d, t -> onRead(d, t) })
+                val piece = String(b, Charsets.UTF_8)
+                Telemetry.writing(piece)
+                onText(piece)
+            }, { d, t -> Telemetry.reading(d, t); onRead(d, t) })
+            if (out != null) runCatching {
+                val st = nativeStats()
+                val ram = (StoriaApp.appContext().getSystemService(android.app.ActivityManager::class.java)?.let { am -> android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem / 1048576 } ?: 0L).toInt()
+                if (st[2] > 0) Telemetry.add(Run(System.currentTimeMillis(), "text", loaded.orEmpty(), Telemetry.benchmarking,
+                    st[0].toInt(), st[1].toFloat(), st[2].toInt(), st[3].toFloat(), System.currentTimeMillis() - started,
+                    StoriaApp.prefs.threadMode, StoriaApp.prefs.perfMode, ram))
+            }
             return out?.let { String(it, Charsets.UTF_8) }
-        } finally { tps = 0f }
+        } finally { tps = 0f; Telemetry.end() }
     }
 }
 

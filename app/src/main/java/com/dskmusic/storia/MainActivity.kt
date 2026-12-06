@@ -54,6 +54,7 @@ sealed interface Screen {
     data object StoryNew : Screen
     data class Play(val id: String) : Screen
     data object Gallery : Screen
+    data object Perf : Screen
 }
 
 class Nav(initial: Screen) {
@@ -164,6 +165,7 @@ private fun Root() {
             Screen.StoryNew -> StoryNewScreen(nav)
             is Screen.Play -> PlayScreen(s.id, nav)
             Screen.Gallery -> GalleryScreen(nav)
+            Screen.Perf -> PerfScreen(nav)
             Screen.Tutorial -> TutorialScreen(onDone = {
                 StoriaApp.prefs.tutorialDone = true
                 if (nav.stack.size > 1) nav.pop() else nav.replace(Screen.Home)

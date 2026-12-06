@@ -31,6 +31,7 @@ const llama_vocab *g_vocab = nullptr;
 std::vector<llama_token> g_slot[2];
 std::atomic<bool> g_cancel{false};
 std::mutex g_mu;
+double g_stats[4] = {0, 0, 0, 0};   // última generación: tokens leídos, s leyendo, tokens escritos, s escribiendo
 bool g_backends = false;
 
 std::string toStr(JNIEnv *env, jbyteArray a) {
@@ -158,6 +159,12 @@ static int unpinAll() {
     return fixed;
 }
 
+JNIEXPORT jdoubleArray JNICALL Java_com_dskmusic_storia_llm_Llm_nativeStats(JNIEnv *env, jobject) {
+    jdoubleArray a = env->NewDoubleArray(4);
+    env->SetDoubleArrayRegion(a, 0, 4, g_stats);
+    return a;
+}
+
 JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeUnpin(JNIEnv *, jobject) { return unpinAll(); }
 
 // diagnóstico de rendimiento: fallos de página mayores del proceso (si suben mucho, el modelo se está reexpulsando de la RAM) y carga del sistema
@@ -265,6 +272,7 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
     }
     llama_sampler_free(smpl);
     const double t2 = tNow();
+    g_stats[0] = (double) newToks; g_stats[1] = t1 - t0; g_stats[2] = (double) nOut; g_stats[3] = t2 - t1;
     LOGI("gen[%d]: prompt %zu tok nuevos (%zu en cache) %.1f s = %.1f tok/s | salida %zu chars %d tok %.1f s = %.1f tok/s | majflt +%ld carga %.1f", slot, newToks, common, t1 - t0, newToks / std::max(t1 - t0, 1e-3), out.size(), nOut, t2 - t1, nOut / std::max(t2 - t1, 1e-3), majFaults() - mf0, loadAvg());
     return toBytes(env, out);
 }

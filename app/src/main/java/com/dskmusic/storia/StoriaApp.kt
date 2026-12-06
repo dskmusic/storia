@@ -20,6 +20,7 @@ class StoriaApp : Application() {
         lateinit var faces: FaceStore
         lateinit var store: Store
         private lateinit var app: StoriaApp
+        fun appContext(): android.content.Context = app
         /** Tokenizador CLIP: se carga la primera vez que se usa (parsea 1 MB de vocabulario). */
         val tokenizer: ClipTokenizer by lazy { ClipTokenizer(app) }
         /** La actividad está en pantalla (para avisar solo si el usuario está en otra app). */
@@ -37,6 +38,7 @@ class StoriaApp : Application() {
         models = ModelManager(this, Catalog.load(this), prefs)
         faces = FaceStore(this)
         store = Store(this)
+        com.dskmusic.storia.llm.Telemetry.init(this)
         PromptFilter.reported = prefs.reportedPrompts
         PromptFilter.enabled = prefs.contentFilter
     }

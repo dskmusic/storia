@@ -59,7 +59,7 @@ object Llm {
     }
 }
 
-/** Plantilla de chat según el modelo cargado: ChatML (Qwen, Falcon-H1), Gemma o Llama 3. El BOS va en el texto porque se tokeniza sin tokens especiales automáticos. */
+/** Plantilla de chat según el modelo cargado: ChatML (Qwen, Falcon-H1, Dolphin…), Gemma, Llama 3, LFM2, Granite o Falcon3. El BOS va en el texto porque se tokeniza sin tokens especiales automáticos. */
 object ChatML {
     class M(val role: String, val text: String)
 
@@ -82,6 +82,20 @@ object ChatML {
             append("<|begin_of_text|>")
             for (m in msgs) append("<|start_header_id|>").append(m.role).append("<|end_header_id|>\n\n").append(m.text).append("<|eot_id|>")
             append("<|start_header_id|>assistant<|end_header_id|>\n\n")
+        }
+        "granite" -> buildString {
+            for (m in msgs) append("<|start_of_role|>").append(m.role).append("<|end_of_role|>").append(m.text).append("<|end_of_text|>\n")
+            append("<|start_of_role|>assistant<|end_of_role|>")
+        }
+        "falcon3" -> buildString {
+            for (m in msgs) append("<|").append(m.role).append("|>\n").append(m.text).append(if (m.role == "assistant") "<|endoftext|>\n" else "\n")
+            append("<|assistant|>\n")
+        }
+        // LFM2: ChatML precedido de su token de inicio
+        "lfm2" -> buildString {
+            append("<|startoftext|>")
+            for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")
+            append("<|im_start|>assistant\n")
         }
         else -> buildString {
             for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")

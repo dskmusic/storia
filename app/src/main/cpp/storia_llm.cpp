@@ -179,7 +179,8 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
     const double t0 = tNow();
     const size_t newToks = toks.size() - common;
     const size_t chunk = 256;   // el abort_callback corta también a mitad de un lote; tras cancelar se conserva lo ya leído
-    auto dropPartial = [&]() { llama_memory_seq_rm(mem, slot, (llama_pos) cached.size(), -1); };
+    // modelos híbridos/recurrentes (LFM2, Falcon-H1, Granite-H) no pueden recortar a medias: si falla, se vacía la ranura entera
+    auto dropPartial = [&]() { if (!llama_memory_seq_rm(mem, slot, (llama_pos) cached.size(), -1)) { llama_memory_seq_rm(mem, slot, -1, -1); cached.clear(); } };
     if (onProg) env->CallVoidMethod(prog, onProg, 0, (jint) newToks);
     for (size_t i = common; i < toks.size(); i += chunk) {
         if (g_cancel) { dropPartial(); return toBytes(env, ""); }

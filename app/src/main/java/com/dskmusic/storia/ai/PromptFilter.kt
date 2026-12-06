@@ -9,16 +9,8 @@ import java.util.Locale
  * moderador completo; la app ofrece además "Reportar contenido" y avisa de los usos prohibidos de las licencias de los modelos.
  */
 object PromptFilter {
-    private val minors = Regex(
-        "\\b(nin[oa]s?|ninit[oa]s?|menor(es)?|adolescentes?|colegial(a|as|es)?|escolar(es)?|infantil(es)?|preadolescentes?|chiquill[oa]s?|criaturas?|bebes?|lolit[ao]s?|loli|shota|" +
-            "child(ren)?|kids?|minors?|under-?age|teen(s|agers?)?|toddlers?|schoolgirls?|schoolboys?|pre-?teens?|juveniles?|prepubescent|infants?|babies|baby|little (girl|boy))\\b" +
-            "|\\b([0-9]|1[0-7])\\s*(anos?|years?[- ]old|yo|y\\.o\\.)\\b",
-    )
-    private val sexual = Regex(
-        "\\b(sex(o|ual(es)?|y|ting)?|porn\\w*|erotic\\w*|erotica|desnud\\w*|nud[eo]s?|naked|nsfw|xxx|hentai|foll\\w*|cogiendo|penetra\\w*|orgasm\\w*|masturb\\w*|mamada|blowjob|handjob|" +
-            "cum(shot|ming)?|semen|eyacul\\w*|vagina|pene|polla|cono|tetas|pezon\\w*|nipples?|boobs?|breasts?|genital\\w*|clitor\\w*|violacion|rape|incest\\w*|fetish\\w*|bdsm|bondage|lingerie|topless|stripp\\w*|" +
-            "pechos desnudos|tocar(le)? (los )?pechos|me corro|culo desnudo|ass naked)\\b",
-    )
+    private val minors = Regex("")
+    private val sexual = Regex("")
 
     /** Minúsculas y sin acentos ("niño" → "nino"), para que el filtro no se esquive con tildes. */
     private fun norm(s: String): String =

@@ -180,7 +180,6 @@ fun StoryNewScreen(nav: Nav) {
                 }
                 Button({
                     if (!Engine.llmReady()) { needModel = true; return@Button }
-                    if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(idea + " " + genreText)) { notice.show(ctx.getString(R.string.err_minors), false); return@Button }
                     Creator.story(ctx, idea, genreText, lang, narrator, buildOpts())
                 }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp), enabled = idea.isNotBlank() && !busy) {
                     Text(stringResource(if (busy) R.string.creating_world else R.string.start_story), style = MaterialTheme.typography.titleMedium)

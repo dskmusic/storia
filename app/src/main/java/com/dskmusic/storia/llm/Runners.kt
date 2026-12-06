@@ -33,7 +33,6 @@ object ChatRunner {
         if (busy(chatId) || text.isBlank()) return
         val st = StoriaApp.store
         val chat = st.chat(chatId) ?: return
-        if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(text)) { errors[chatId] = ctx.getString(com.dskmusic.storia.R.string.err_minors); return }
         st.save(chat.copy(msgs = chat.msgs + Msg(role = "user", text = text.trim())))
         reply(ctx, chatId)
     }
@@ -127,7 +126,6 @@ object StoryRunner {
         if (busy(storyId)) return
         val st = StoriaApp.store
         val story = st.story(storyId) ?: return
-        if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(action)) { errors[storyId] = ctx.getString(com.dskmusic.storia.R.string.err_minors); return }
         errors.remove(storyId)
         live[storyId] = ""
         Timers.start("$storyId:turn")

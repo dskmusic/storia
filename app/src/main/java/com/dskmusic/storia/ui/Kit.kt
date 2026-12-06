@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -139,7 +140,7 @@ fun aiMessage(ctx: android.content.Context, e: Throwable): String = when (e) {
 
 /** Consola de progreso con aspecto de terminal: cabecera "Preparando…" animada, pasos que da la IA y cronómetro con spinner abajo a la derecha. */
 @Composable
-fun ConsoleCard(p: com.dskmusic.storia.llm.Progress, title: Int = R.string.console_title) {
+fun ConsoleCard(p: com.dskmusic.storia.llm.Progress, title: Int = R.string.console_title, onStop: (() -> Unit)? = null) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(500); now = System.currentTimeMillis() } }
     val s = (now - p.start) / 1000
@@ -157,6 +158,10 @@ fun ConsoleCard(p: com.dskmusic.storia.llm.Progress, title: Int = R.string.conso
             p.lines.forEachIndexed { i, l -> Text("> $l", style = MaterialTheme.typography.bodySmall, fontFamily = mono, color = if (i == p.lines.lastIndex) green else dim) }
         }
         Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            if (onStop != null) {
+                androidx.compose.material3.IconButton(onStop, Modifier.size(28.dp)) { Icon(androidx.compose.material.icons.Icons.Default.Stop, stringResource(R.string.stop), Modifier.size(18.dp), tint = green) }
+                androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+            }
             androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = green)
             Text("  %d:%02d".format(s / 60, s % 60), style = MaterialTheme.typography.labelLarge, fontFamily = mono, color = green)
         }

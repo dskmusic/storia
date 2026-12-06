@@ -42,7 +42,7 @@ object Creator {
         val app = ctx.applicationContext
         ideaBusy = true
         val p = Progress().also { it.add(app.getString(R.string.log_loading)); ideaProg = it }
-        StoriaApp.appScope.launch {
+        storyJob = StoriaApp.appScope.launch {
             try { ideaResult = Engine.randomIdea(app, genre, lang, p) }
             catch (e: CancellationException) { throw e }
             catch (e: Throwable) { error = aiMessage(app, e) }
@@ -55,7 +55,7 @@ object Creator {
         val app = ctx.applicationContext
         storyBusy = true
         val p = Progress().also { it.add(app.getString(R.string.log_loading)); storyProg = it }
-        StoriaApp.appScope.launch {
+        storyJob = StoriaApp.appScope.launch {
             try {
                 val w = Engine.world(app, idea.trim(), genre, lang, p)
                 val s = w.copy(narratorGender = narrator, voiceNarrator = (0..4).random(), chars = w.chars.map { it.copy(voice = (0..4).random()) })
@@ -72,7 +72,7 @@ object Creator {
         val app = ctx.applicationContext
         charBusy = true
         val p = Progress().also { it.add(app.getString(R.string.log_loading)); charProg = it }
-        StoriaApp.appScope.launch {
+        charJob = StoriaApp.appScope.launch {
             try {
                 val d = Engine.character(app, idea, Lang.code(), p)
                 val c = Character(name = d.name, gender = d.gender, personality = d.personality, speech = d.speech, desc = d.look, descEn = d.appearance, descEnSrc = d.look.trim().hashCode(), greeting = d.greeting, voice = (0..4).random())

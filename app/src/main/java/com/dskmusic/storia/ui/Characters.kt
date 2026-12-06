@@ -55,6 +55,7 @@ fun CharactersScreen(nav: Nav) {
     var aiDlg by remember { mutableStateOf(false) }
     val busy = Creator.charBusy
     var needModel by remember { mutableStateOf(false) }
+    var confirmStop by remember { mutableStateOf(false) }
     var idea by remember { mutableStateOf("") }
     val prog = Creator.charProg
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
@@ -84,7 +85,7 @@ fun CharactersScreen(nav: Nav) {
                         Text(stringResource(R.string.char_with_ai), Modifier.padding(start = 6.dp), maxLines = 1)
                     }
                 }
-                if (busy) prog?.let { ConsoleCard(it) }
+                if (busy) prog?.let { ConsoleCard(it, onStop = { confirmStop = true }) }
                 if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, listOf(R.string.sort_name, R.string.sort_recent, R.string.sort_oldest))
                 if (all.isEmpty()) Text(stringResource(R.string.chars_empty), Modifier.padding(top = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else if (list.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -122,6 +123,7 @@ fun CharactersScreen(nav: Nav) {
     )
     ren?.let { id -> StoriaApp.store.character(id)?.let { c -> RenameDialog(c.name, { ren = null }) { t -> StoriaApp.store.save(c.copy(name = t)); ren = null } } }
     del?.let { id -> ConfirmDialog(R.string.delete_char_title, stringResource(R.string.delete_char_body, StoriaApp.store.character(id)?.name.orEmpty()), R.string.delete, { del = null }) { StoriaApp.store.deleteCharacter(id); del = null } }
+    if (confirmStop && busy) ConfirmDialog(R.string.stop_gen_title, stringResource(R.string.stop_gen_char), R.string.stop, { confirmStop = false }) { confirmStop = false; Creator.cancelChar() }
     if (needModel) NeedModelDialog(Catalog.LLM, { needModel = false }, { needModel = false; nav.push(Screen.Models) }) { needModel = false }
 }
 

@@ -63,6 +63,7 @@ fun StoryNewScreen(nav: Nav) {
     var needModel by remember { mutableStateOf(false) }
     val lang = Lang.code()
     val busy = Creator.storyActive
+    var confirmStop by remember { mutableStateOf(false) }
     val prog = if (Creator.storyBusy) Creator.storyProg else if (Creator.ideaBusy) Creator.ideaProg else null
     // el trabajo es de la app: esta pantalla solo se registra para saltar a la historia cuando esté lista
     DisposableEffect(Unit) { Creator.onStoryReady = { id -> nav.replace(Screen.Play(id)) }; onDispose { Creator.onStoryReady = null } }
@@ -93,12 +94,13 @@ fun StoryNewScreen(nav: Nav) {
                 }, Modifier.fillMaxWidth(), enabled = idea.isNotBlank() && !busy) {
                     Text(stringResource(if (busy) R.string.creating_world else R.string.start_story))
                 }
-                prog?.let { ConsoleCard(it) }
+                prog?.let { ConsoleCard(it, onStop = { confirmStop = true }) }
                 Spacer(Modifier.height(16.dp))
             }
         }
         NoticeHost(notice)
     }
+    if (confirmStop && busy) ConfirmDialog(R.string.stop_gen_title, stringResource(R.string.stop_gen_story), R.string.stop, { confirmStop = false }) { confirmStop = false; Creator.cancelStory() }
     if (needModel) NeedModelDialog(Catalog.LLM, { needModel = false }, { needModel = false; nav.push(Screen.Models) }) { needModel = false }
 }
 

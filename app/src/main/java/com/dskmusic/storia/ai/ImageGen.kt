@@ -55,7 +55,7 @@ object ImageGen {
         scope.launch { for (r in chan) { if (r.id in cancelled) { cancelled.remove(r.id); finish(r.id); continue }; run(ctx, r) } }
     }
 
-    private fun finish(id: String) { scope.launch(Dispatchers.Main) { queued.remove(id) } }
+    private fun finish(id: String) { scope.launch(Dispatchers.Main) { queued.remove(id); com.dskmusic.storia.llm.Timers.stop(id) } }
 
     /** Prompt final: prefijo de estilo del usuario + descripción + coletilla de calidad. */
     fun compose(desc: String, style: String = StoriaApp.prefs.imgStyle): String =
@@ -69,6 +69,7 @@ object ImageGen {
         ensureWorker(ctx.applicationContext)
         cancelled.remove(r.id)
         if (r.id !in queued) queued.add(r.id)
+        com.dskmusic.storia.llm.Timers.start(r.id)
         chan.trySend(r)
         return true
     }
@@ -141,7 +142,7 @@ object ImageGen {
                 }
             }
             withContext(Dispatchers.Main) {
-                queued.remove(r.id); cancelled.remove(r.id); r.onDone(res)
+                queued.remove(r.id); com.dskmusic.storia.llm.Timers.stop(r.id); cancelled.remove(r.id); r.onDone(res)
                 if (res.ok && queued.isEmpty() && !StoriaApp.visible && prefs.notifyDone) BusyService.done(app, R.string.notif_done)
             }
         }

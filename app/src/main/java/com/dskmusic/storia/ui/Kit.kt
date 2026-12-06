@@ -181,8 +181,8 @@ fun ConsoleCard(p: com.dskmusic.storia.llm.Progress, title: Int = R.string.conso
 
 /** Cronómetro m:ss que arranca al aparecer (junto al "…" mientras la IA escribe). */
 @Composable
-fun LiveTimer(modifier: Modifier = Modifier) {
-    val start = remember { System.currentTimeMillis() }
+fun LiveTimer(modifier: Modifier = Modifier, key: String? = null) {
+    val start = remember(key) { if (key == null) System.currentTimeMillis() else com.dskmusic.storia.llm.Timers.start(key) }
     var now by remember { mutableLongStateOf(start) }
     LaunchedEffect(Unit) { while (true) { delay(250); now = System.currentTimeMillis() } }
     val t = (now - start) / 1000

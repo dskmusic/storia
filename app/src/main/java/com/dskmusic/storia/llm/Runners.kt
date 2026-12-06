@@ -46,6 +46,7 @@ object ChatRunner {
         val c = st.character(chat.charId) ?: return
         errors.remove(chatId)
         live[chatId] = ""
+        Timers.start("$chatId:reply")
         val t0 = System.currentTimeMillis()
         jobs[chatId] = scope.launch {
             try {
@@ -61,7 +62,7 @@ object ChatRunner {
             } catch (e: Throwable) {
                 android.util.Log.e("Storia", "chat reply failed", e)
                 errors[chatId] = aiMessage(ctx, e)
-            } finally { live.remove(chatId); jobs.remove(chatId) }
+            } finally { live.remove(chatId); jobs.remove(chatId); Timers.stop("$chatId:reply") }
         }
     }
 
@@ -98,7 +99,7 @@ object ChatRunner {
                     else if (res.err != 0) errors[chatId] = ctx.getString(res.err)
                 })
             } catch (e: CancellationException) { throw e
-            } catch (e: Throwable) { errors[chatId] = aiMessage(ctx, e) } finally { drafting.remove(key) }
+            } catch (e: Throwable) { errors[chatId] = aiMessage(ctx, e) } finally { drafting.remove(key); if (!ImageGen.isQueued(key)) Timers.stop(key) }
         }
         return true
     }
@@ -127,6 +128,7 @@ object StoryRunner {
         if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(action)) { errors[storyId] = ctx.getString(com.dskmusic.storia.R.string.err_minors); return }
         errors.remove(storyId)
         live[storyId] = ""
+        Timers.start("$storyId:turn")
         val t0 = System.currentTimeMillis()
         jobs[storyId] = scope.launch {
             try {
@@ -141,7 +143,7 @@ object StoryRunner {
             } catch (e: Throwable) {
                 android.util.Log.e("Storia", "story turn failed", e)
                 errors[storyId] = aiMessage(ctx, e)
-            } finally { live.remove(storyId); phase.remove(storyId); jobs.remove(storyId) }
+            } finally { live.remove(storyId); phase.remove(storyId); jobs.remove(storyId); Timers.stop("$storyId:turn") }
         }
     }
 
@@ -174,7 +176,7 @@ object StoryRunner {
                     st.story(storyId)?.let { cur -> st.save(cur.copy(turns = cur.turns.mapIndexed { i, x -> if (i == index) x.copy(img = name, imgPrompt = x.imgPrompt.ifBlank { p }, imgMs = System.currentTimeMillis() - t0) else x })) }
                 }
             } catch (e: CancellationException) { throw e
-            } catch (e: Throwable) { errors[storyId] = aiMessage(ctx, e) } finally { drafting.remove(key) }
+            } catch (e: Throwable) { errors[storyId] = aiMessage(ctx, e) } finally { drafting.remove(key); if (!ImageGen.isQueued(key)) Timers.stop(key) }
         }
         return true
     }
@@ -194,7 +196,7 @@ object StoryRunner {
                     st.story(storyId)?.let { cur -> st.save(cur.copy(cover = name)) }
                 }
             } catch (e: CancellationException) { throw e
-            } catch (e: Throwable) { errors[storyId] = aiMessage(ctx, e) } finally { drafting.remove(key) }
+            } catch (e: Throwable) { errors[storyId] = aiMessage(ctx, e) } finally { drafting.remove(key); if (!ImageGen.isQueued(key)) Timers.stop(key) }
         }
         return true
     }

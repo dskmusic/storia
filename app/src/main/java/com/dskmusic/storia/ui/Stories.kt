@@ -206,7 +206,7 @@ fun PlayScreen(id: String, nav: Nav) {
                         TextButton({ if (cd) ImageGen.cancel("$id:cover") else if (!StoryRunner.cover(ctx, id)) needGroup = Catalog.GEN }) {
                             if (cd) Icon(Icons.Default.Stop, null, Modifier.size(16.dp)) else Icon(Icons.Default.Brush, null, Modifier.size(16.dp))
                             Text(stringResource(if (cd) R.string.stop else R.string.make_cover), Modifier.padding(start = 6.dp))
-                            if (cd) LiveTimer(Modifier.padding(start = 8.dp))
+                            if (cd) LiveTimer(Modifier.padding(start = 8.dp), "$id:cover")
                         }
                     }
                 }
@@ -235,7 +235,7 @@ fun PlayScreen(id: String, nav: Nav) {
                             IconButton({ if (drawing) ImageGen.cancel(key) else if (!StoryRunner.illustrate(ctx, id, i)) needGroup = Catalog.GEN }, Modifier.size(36.dp)) {
                                 if (drawing) Box(contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp); Icon(Icons.Default.Stop, stringResource(R.string.stop), Modifier.size(16.dp)) } else Icon(Icons.Default.Brush, stringResource(R.string.illustrate), Modifier.size(20.dp))
                             }
-                            if (drawing) LiveTimer(Modifier.padding(start = 2.dp))
+                            if (drawing) LiveTimer(Modifier.padding(start = 2.dp), key)
                             GenTime(t.ms, Modifier.align(Alignment.CenterVertically).padding(start = 6.dp))
                         }
                     }
@@ -252,7 +252,7 @@ fun PlayScreen(id: String, nav: Nav) {
                                     Text(stringResource(when (ph) { 1 -> R.string.st_ph1; 2 -> R.string.st_ph2; 3 -> R.string.st_ph3; 4 -> R.string.st_ph4; else -> R.string.st_ph0 }) + animatedDots(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     Text(stringResource(if (story.turns.isEmpty()) R.string.st_start_hint else R.string.st_stop_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                LiveTimer()
+                                LiveTimer(key = "$id:turn")
                             }
                         }
                     }
@@ -278,7 +278,7 @@ fun PlayScreen(id: String, nav: Nav) {
                             })
                             if (pd) Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(Modifier.fillMaxSize().padding(2.dp), strokeWidth = 2.dp, color = Color.White)
-                                LiveTimer()
+                                LiveTimer(key = "$id:c$i")
                             }
                         }
                         Column(Modifier.weight(1f)) { Text(c.name, fontWeight = FontWeight.SemiBold); Text(c.look.ifBlank { c.desc }, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }

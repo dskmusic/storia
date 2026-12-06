@@ -101,6 +101,7 @@ fun ChatScreen(id: String, nav: Nav) {
                 items(chat.msgs, key = { it.id }) { m ->
                     Bubble(m, c?.name.orEmpty(), isLast = m === chat.msgs.lastOrNull(), busy = busy,
                         speaking = Speaker.playing == m.id, preparing = Speaker.preparing == m.id,
+                        timerKey = "$id:${m.id}",
                         drawing = ImageGen.isQueued("$id:${m.id}") || ChatRunner.drafting["$id:${m.id}"] == true,
                         imgFile = m.img.takeIf { it.isNotEmpty() }?.let { store.media(id, it) },
                         onListen = {
@@ -118,7 +119,7 @@ fun ChatScreen(id: String, nav: Nav) {
                         ms = m.ms, imgMs = m.imgMs,
                     )
                 }
-                if (busy) item { Column { Bubble(Msg(role = "bot", text = live.orEmpty().ifBlank { animatedDots() }), c?.name.orEmpty(), false, true, false, false, false, null, {}, {}, {}, {}, {}, {}); LiveTimer(Modifier.padding(start = 8.dp, top = 2.dp)) } }
+                if (busy) item { Column { Bubble(Msg(role = "bot", text = live.orEmpty().ifBlank { animatedDots() }), c?.name.orEmpty(), false, true, false, false, false, null, {}, {}, {}, {}, {}, {}); LiveTimer(Modifier.padding(start = 8.dp, top = 2.dp), "$id:reply") } }
             }
         }
         NoticeHost(notice)
@@ -131,7 +132,7 @@ fun ChatScreen(id: String, nav: Nav) {
 @Composable
 private fun Bubble(
     m: Msg, name: String, isLast: Boolean, busy: Boolean, speaking: Boolean, preparing: Boolean, drawing: Boolean, imgFile: java.io.File?,
-    onListen: () -> Unit, onOpen: () -> Unit, onCancelDraw: () -> Unit, onDraw: () -> Unit, onCopy: () -> Unit, onRegen: () -> Unit, ms: Long = 0L, imgMs: Long = 0L,
+    onListen: () -> Unit, onOpen: () -> Unit, onCancelDraw: () -> Unit, onDraw: () -> Unit, onCopy: () -> Unit, onRegen: () -> Unit, ms: Long = 0L, imgMs: Long = 0L, timerKey: String = "",
 ) {
     val user = m.role == "user"
     val cs = MaterialTheme.colorScheme
@@ -145,7 +146,7 @@ private fun Bubble(
             if (imgMs > 0 && img != null) GenTime(imgMs, Modifier.padding(top = 4.dp), R.string.img_in)
             if (drawing) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Text(stringResource(R.string.drawing), style = MaterialTheme.typography.labelMedium)
-                LiveTimer()
+                LiveTimer(key = timerKey)
                 IconButton(onCancelDraw, Modifier.size(28.dp)) { Icon(Icons.Default.Stop, stringResource(R.string.stop), Modifier.size(18.dp)) }
             }
         }

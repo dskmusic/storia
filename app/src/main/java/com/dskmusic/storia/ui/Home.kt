@@ -93,17 +93,17 @@ private fun HomeCard(icon: ImageVector, title: Int, body: Int, accent: Color, ac
 fun HomeScreen(nav: Nav) {
     // SIN scroll: las tarjetas se reparten el alto restante; iconos de arriba y pie van encima (Box).
     Box(Modifier.fillMaxSize().systemBarsPadding()) {
-        Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 72.dp, bottom = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             AppLogo(56.dp)
             AppTitle(30.sp, Modifier.padding(top = 6.dp))
-            Text(stringResource(R.string.tagline), Modifier.padding(top = 2.dp, bottom = 30.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.tagline), Modifier.padding(top = 4.dp, bottom = 40.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 HomeCard(Icons.Default.ChatBubble, R.string.home_chat, R.string.home_chat_hint, Color(0xFF4FC3F7), Color(0xFFB388FF), Modifier.fillMaxWidth().weight(1f), wide = true) { nav.push(Screen.Chats) }
                 HomeCard(Icons.Default.AutoStories, R.string.home_stories, R.string.home_stories_hint, Color(0xFFFFB74D), Color(0xFFFF6E9C), Modifier.fillMaxWidth().weight(1f), wide = true) {
                     nav.push(Screen.Stories)
                     if (Creator.storyActive) nav.push(Screen.StoryNew)   // hay una historia creándose: vuelve a su consola
                 }
-                Row(Modifier.fillMaxWidth().weight(1.25f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().weight(1.25f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     HomeCard(Icons.Default.Groups, R.string.home_chars, R.string.home_chars_hint, Color(0xFF69F0AE), Color(0xFF26C6DA), Modifier.weight(1f).fillMaxHeight()) { nav.push(Screen.Characters) }
                     HomeCard(Icons.Default.PhotoLibrary, R.string.home_gallery, R.string.home_gallery_hint, Color(0xFFFF8A65), Color(0xFFF06292), Modifier.weight(1f).fillMaxHeight()) { nav.push(Screen.Gallery) }
                 }

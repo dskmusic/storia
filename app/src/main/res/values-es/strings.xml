@@ -403,4 +403,11 @@
     <string name="model_desc_granite4_1b">De IBM: fiable y ritmo medio; español mejorable.</string>
     <string name="model_desc_qwen3_06b_abl">Sin censura y ligero; textos muy cortos.</string>
     <string name="gen_portrait">Generar retrato</string>
+    <string name="badge_uncensored">Sin censura</string>
+    <string name="badge_official">Oficial (con filtros)</string>
+    <string name="speed_1">Velocidad: media</string>
+    <string name="speed_2">Velocidad: rápida</string>
+    <string name="speed_3">Velocidad: muy rápida</string>
+    <string name="badge_hybrid">híbrido</string>
+    <string name="badge_transformer">transformer</string>
 </resources>

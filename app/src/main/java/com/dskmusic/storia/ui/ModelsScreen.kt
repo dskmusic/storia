@@ -101,14 +101,20 @@ private fun ModelCard(def: ModelDef, download: (String) -> Unit) {
     val st = mm.state(def.id)
     val chosen = mm.selected(def.group)?.id == def.id
     var confirmDelete by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), border = if (chosen) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(chosen, { StoriaApp.prefs.setModel(def.group, def.id); if (!chosen) freeModels() })
-                Column(Modifier.weight(1f)) {
-                    Text("${def.name} · ${stringResource(tierLabel(def.tier))}" + (if (def.group == Catalog.LLM) " · " + def.langs.joinToString("/") { it.uppercase() } else ""), style = MaterialTheme.typography.titleSmall)
-                    Text("${sizeText(def.totalSize)} · ${def.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (def.group == Catalog.LLM) modelDesc(def.id)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (def.group == Catalog.LLM) {
+                        Text(def.name, style = MaterialTheme.typography.titleMedium)
+                        ModelBadges(def)
+                        modelDesc(def.id)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        Text(def.license, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text("${def.name} · ${stringResource(tierLabel(def.tier))}", style = MaterialTheme.typography.titleSmall)
+                        Text("${sizeText(def.totalSize)} · ${def.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
             val ram = deviceRamGb()

@@ -403,4 +403,11 @@
     <string name="model_desc_granite4_1b">From IBM: dependable, medium speed; Spanish can improve.</string>
     <string name="model_desc_qwen3_06b_abl">Uncensored and light; very short texts.</string>
     <string name="gen_portrait">Generate portrait</string>
+    <string name="badge_uncensored">Uncensored</string>
+    <string name="badge_official">Official (filtered)</string>
+    <string name="speed_1">Speed: medium</string>
+    <string name="speed_2">Speed: fast</string>
+    <string name="speed_3">Speed: very fast</string>
+    <string name="badge_hybrid">hybrid</string>
+    <string name="badge_transformer">transformer</string>
 </resources>

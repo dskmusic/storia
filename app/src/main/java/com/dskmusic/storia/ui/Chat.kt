@@ -57,6 +57,7 @@ fun ChatScreen(id: String, nav: Nav) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         return
     }
+    LaunchedEffect(id) { if (com.dskmusic.storia.llm.Resident.visited.add(id)) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.dskmusic.storia.llm.Resident.tryReleaseAll() } }
     val c = store.character(chat.charId)
     val notice = rememberNotice()
     val clip = LocalClipboardManager.current

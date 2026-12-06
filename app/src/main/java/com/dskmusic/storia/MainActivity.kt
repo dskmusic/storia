@@ -83,11 +83,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // abrir la app desde el icono (no volver de recientes): memoria limpia
+        if (savedInstanceState == null && intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) Thread { com.dskmusic.storia.llm.Resident.tryReleaseAll() }.start()
         enableEdgeToEdge()
         setContent { StoriaTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize().imePadding().clearFocusOnTap()) { ClearFocusOnStop(); Root() } } } }
     }
 
     override fun onStart() { super.onStart(); StoriaApp.visible = true }
+    /** Cerrar la app (p. ej. quitarla de recientes): se libera la memoria si no hay un trabajo de IA en marcha. */
+    override fun onDestroy() { super.onDestroy(); if (isFinishing) Thread { com.dskmusic.storia.llm.Resident.tryReleaseAll() }.start() }
     override fun onStop() { super.onStop(); StoriaApp.visible = false; com.dskmusic.storia.data.Locks.open.clear() }   // al salir de la app, lo protegido vuelve a pedir contraseña
 }
 

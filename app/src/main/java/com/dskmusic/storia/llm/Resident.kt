@@ -16,6 +16,9 @@ import kotlinx.coroutines.sync.Mutex
 object Resident {
     enum class Kind { LLM, DIFF, FACE, TTS }
 
+    /** Chats ya abiertos en esta sesión: al entrar por primera vez se libera la memoria. */
+    val visited: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+
     /** Solo un trabajo de IA a la vez: texto, imagen o voz. */
     val lock = Mutex()
 

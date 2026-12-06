@@ -34,6 +34,11 @@ data class ModelDef(
     val template: String = "chatml",
     /** Idiomas en los que rinde bien (para filtrar el listado según el idioma de contenido): "es", "en" o ambos. */
     val langs: List<String> = listOf("es", "en"),
+    /** Solo LLM: sin filtros de seguridad, velocidad 1 media / 2 rápida / 3 muy rápida, arquitectura híbrida (relee la historia cada turno) y nº de parámetros para mostrar.  */
+    val uncensored: Boolean = false,
+    val speed: Int = 2,
+    val hybrid: Boolean = false,
+    val params: String = "",
 ) {
     val totalSize: Long get() = files.sumOf { it.size }
 }

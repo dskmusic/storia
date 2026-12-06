@@ -56,9 +56,11 @@ object Engine {
     // ---------- ejecución ----------
 
     /** Una sesión con el LLM cargado: toma el candado, descarga otros modelos si hace falta y mantiene el proceso vivo (servicio). */
-    suspend fun <T> session(ctx: Context, block: suspend () -> T): T {
+    suspend fun <T> session(ctx: Context, fresh: Boolean = false, block: suspend () -> T): T {
         val app = ctx.applicationContext
         return Resident.lock.withLock {
+            // momentos clave (premisa, mundo, personaje): se libera TODO antes de cargar, para empezar con la memoria limpia
+            if (fresh) withContext(Dispatchers.Default) { Resident.releaseAll(); System.gc() }
             Resident.prepare(app, Resident.Kind.LLM)
             val err = withContext(Dispatchers.Default) { try { Llm.ensure(app) } catch (e: OutOfMemoryError) { Resident.releaseAll(); "oom" } }
             if (err != null) throw AiException(if (err == "model") R.string.err_model_missing else R.string.err_memory)
@@ -190,7 +192,7 @@ object Engine {
 
     class CharDraft(val name: String, val gender: String, val personality: String, val speech: String, val appearance: String, val look: String, val greeting: String)
 
-    suspend fun character(ctx: Context, idea: String, lang: String, p: Progress? = null): CharDraft = session(ctx) {
+    suspend fun character(ctx: Context, idea: String, lang: String, p: Progress? = null): CharDraft = session(ctx, fresh = true) {
         val g = grammar(ctx, "character")
         val seen = HashSet<String>(); var acc = ""
         p?.add(ctx.getString(R.string.log_thinking))
@@ -210,7 +212,7 @@ object Engine {
 
     private fun JsonObject.str(k: String) = this[k]?.let { (it as? JsonPrimitive)?.contentOrNull } ?: ""
 
-    suspend fun randomIdea(ctx: Context, genre: String, lang: String, p: Progress? = null): String = session(ctx) {
+    suspend fun randomIdea(ctx: Context, genre: String, lang: String, p: Progress? = null): String = session(ctx, fresh = true) {
         p?.add(ctx.getString(R.string.log_thinking))
         val r = gen(
             listOf(
@@ -251,7 +253,7 @@ object Engine {
 
     private fun turnsFor(o: StoryOpts) = when (o.length) { 0 -> 10; 1 -> 20; 2 -> 40; else -> 0 }
 
-    suspend fun world(ctx: Context, idea: String, genre: String, lang: String, opts: StoryOpts = StoryOpts(), p: Progress? = null): Story = session(ctx) {
+    suspend fun world(ctx: Context, idea: String, genre: String, lang: String, opts: StoryOpts = StoryOpts(), p: Progress? = null): Story = session(ctx, fresh = true) {
         val seen = HashSet<String>(); var acc = ""
         p?.add(ctx.getString(R.string.log_thinking))
         val raw = gen(

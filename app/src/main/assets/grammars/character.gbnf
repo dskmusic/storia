@@ -1,5 +1,8 @@
-root ::= "{\"name\": " n ", \"gender\": " g ", \"personality\": " s ", \"speech\": " s ", \"appearance\": " s ", \"look\": " s ", \"greeting\": " s "}"
+root ::= "{\"name\": " n ", \"gender\": " g ", \"personality\": " pe ", \"speech\": " sp ", \"appearance\": " s ", \"look\": " s ", \"greeting\": " gr "}"
 g ::= "\"f\"" | "\"m\""
 n ::= "\"" ch{2,40} "\""
 s ::= "\"" ch{3,500} "\""
+pe ::= "\"" ch{8,120} "\""
+sp ::= "\"" ch{8,90} "\""
+gr ::= "\"" ch{8,160} "\""
 ch ::= [^"\\\x00-\x1f] | "\\" ["\\nt]

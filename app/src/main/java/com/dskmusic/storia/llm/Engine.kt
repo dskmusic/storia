@@ -208,13 +208,25 @@ object Engine {
         val raw = gen(
             listOf(
                 sys("You design characters for roleplay chats. Output a JSON character sheet. Text fields in ${Lang.name(lang)} EXCEPT \"appearance\", which must be in English (visual description, 10-25 words: age, hair, clothes, build; no names); also give \"look\": the same description in ${Lang.name(lang)}. " +
-                    "Make the character vivid and specific: a distinctive personality with a contradiction or quirk, an unusual way of speaking, no clichés. ${Registry.nameHint(ctx)} Never a surname. gender is \"f\" or \"m\". \"greeting\" is the first message the character says to the user (1-3 sentences, in character). ${safety()}\n" +
-                    "Example: {\"name\": \"<first name>\", \"gender\": \"f\", \"personality\": \"Ingeniosa, irónica y leal\", \"speech\": \"Frases cortas, humor seco\", \"appearance\": \"woman in her 30s, messy auburn hair, leather jacket, freckles\", \"look\": \"mujer de unos 30 años, pelo caoba despeinado, chaqueta de cuero, pecas\", \"greeting\": \"*levanta la vista del mapa* Vaya, por fin llegas.\"}"),
+                    "Make the character vivid and specific: a distinctive personality with a contradiction or quirk, an unusual way of speaking, no clichés. ${Registry.nameHint(ctx)} Never a surname. gender is \"f\" or \"m\" and MUST match the person in \"appearance\". " +
+                    "Fields: \"personality\" = 3 or 4 short traits separated by commas (not a sentence). \"speech\" = HOW the character talks (rhythm, vocabulary, habits), as a short description; never a sentence spoken by the character and never an introduction. " +
+                    "\"greeting\" = the first thing the character says to the user: one or two natural sentences in the first person, matching the personality, with no actions, no asterisks and no stage directions. ${safety()}
+" +
+                    "Example 1: {\"name\": \"<first name>\", \"gender\": \"f\", \"personality\": \"Ingeniosa, irónica, leal, un poco impaciente\", \"speech\": \"Frases cortas y humor seco, sin rodeos\", \"appearance\": \"woman in her 30s, messy auburn hair, leather jacket, freckles\", \"look\": \"mujer de unos 30 años, pelo caoba despeinado, chaqueta de cuero, pecas\", \"greeting\": \"Vaya, por fin llegas. Llevo un buen rato esperándote.\"}
+" +
+                    "Example 2: {\"name\": \"<first name>\", \"gender\": \"m\", \"personality\": \"Cálido, paciente, soñador, torpe con la tecnología\", \"speech\": \"Habla despacio, con refranes y diminutivos\", \"appearance\": \"man in his 60s, white beard, round glasses, knitted sweater\", \"look\": \"hombre de unos 60 años, barba blanca, gafas redondas, jersey de punto\", \"greeting\": \"Hola, pasa, pasa. ¿Te preparo un café mientras charlamos?\"}"),
                 usr(idea.ifBlank { "Invent an original, interesting character." } + Lang.tagSheet(lang)),
             ), g, 520,
         ) { acc += it; if (p != null) trackLog(ctx, acc, seen, p, listOf("name" to R.string.log_char, "personality" to R.string.log_personality, "appearance" to R.string.log_appearance, "greeting" to R.string.log_greeting)); true }
         val o = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: throw AiException(R.string.err_ai)
-        CharDraft(o.str("name").trim().substringBefore(' ').also { Registry.addNames(ctx, listOf(it)) }, if (o.str("gender") == "m") "m" else "f", o.str("personality"), o.str("speech"), o.str("appearance"), o.str("look").ifBlank { o.str("appearance") }, o.str("greeting"))
+        val look = o.str("appearance")
+        // el género sigue a lo que se dibuja: si la apariencia dice mujer u hombre, manda sobre el campo "gender" (el retrato sale de "appearance")
+        val fem = Regex("\\b(woman|girl|female|lady)\\b", RegexOption.IGNORE_CASE).containsMatchIn(look)
+        val mal = Regex("\\b(man|boy|male|guy)\\b", RegexOption.IGNORE_CASE).containsMatchIn(look)
+        val gender = if (fem && !mal) "f" else if (mal && !fem) "m" else if (o.str("gender") == "m") "m" else "f"
+        // el estilo de hablar no puede ser una presentación del personaje ("Soy un robot…")
+        val speech = o.str("speech").trim().let { if (Regex("^(soy|yo soy|i am|i'm)\\b", RegexOption.IGNORE_CASE).containsMatchIn(it)) "" else it }
+        CharDraft(o.str("name").trim().substringBefore(' ').also { Registry.addNames(ctx, listOf(it)) }, gender, o.str("personality"), speech, look, o.str("look").ifBlank { look }, noActions(o.str("greeting")))
     }
 
     // ---------- historias ----------

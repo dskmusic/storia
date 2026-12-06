@@ -9,6 +9,9 @@
 #include <mutex>
 #include <string>
 #include <vector>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include "llama.h"
 #include "ggml-backend.h"
 
@@ -136,6 +139,10 @@ JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeCount(JNIEnv *env,
     return n < 0 ? 0 : n;
 }
 
+// diagnóstico de rendimiento: fallos de página mayores del proceso (si suben mucho, el modelo se está reexpulsando de la RAM) y carga del sistema
+static long majFaults() { long v = 0; FILE* f = fopen("/proc/self/stat", "r"); if (!f) return 0; char buf[1024]; if (fgets(buf, sizeof buf, f)) { char* p = strrchr(buf, ')'); if (p) { int i = 0; char* tok = strtok(p + 2, " "); while (tok && ++i < 10) tok = strtok(nullptr, " "); if (tok) v = atol(tok); } } fclose(f); return v; }
+static double loadAvg() { double v = 0; FILE* f = fopen("/proc/loadavg", "r"); if (f) { if (fscanf(f, "%lf", &v) != 1) v = 0; fclose(f); } return v; }
+
 // Genera a partir de [prompt] (ya con la plantilla de chat aplicada). [cb] es un Llm.Sink: fun onText(b: ByteArray): Boolean (false = parar).
 // Devuelve el texto generado (UTF-8) o null si falló; "" si se canceló sin texto.
 JNIEXPORT jbyteArray JNICALL
@@ -177,6 +184,7 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
 
     auto tNow = []() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
     const double t0 = tNow();
+    const long mf0 = majFaults();
     const size_t newToks = toks.size() - common;
     const size_t chunk = 256;   // el abort_callback corta también a mitad de un lote; tras cancelar se conserva lo ya leído
     // modelos híbridos/recurrentes (LFM2, Falcon-H1, Granite-H) no pueden recortar a medias: si falla, se vacía la ranura entera
@@ -235,7 +243,7 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
     }
     llama_sampler_free(smpl);
     const double t2 = tNow();
-    LOGI("gen[%d]: prompt %zu tok nuevos (%zu en cache) %.1f s = %.1f tok/s | salida %zu chars %d tok %.1f s = %.1f tok/s", slot, newToks, common, t1 - t0, newToks / std::max(t1 - t0, 1e-3), out.size(), nOut, t2 - t1, nOut / std::max(t2 - t1, 1e-3));
+    LOGI("gen[%d]: prompt %zu tok nuevos (%zu en cache) %.1f s = %.1f tok/s | salida %zu chars %d tok %.1f s = %.1f tok/s | majflt +%ld carga %.1f", slot, newToks, common, t1 - t0, newToks / std::max(t1 - t0, 1e-3), out.size(), nOut, t2 - t1, nOut / std::max(t2 - t1, 1e-3), majFaults() - mf0, loadAvg());
     return toBytes(env, out);
 }
 

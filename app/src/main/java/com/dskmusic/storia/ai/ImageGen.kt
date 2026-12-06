@@ -64,7 +64,6 @@ object ImageGen {
     /** Encola [r]. Devuelve false si no se puede (modelo de imagen sin descargar o prompt bloqueado): [needModel] indica cuál falta. */
     fun enqueue(ctx: Context, r: ImgReq): Boolean {
         val mm = StoriaApp.models
-        if (PromptFilter.blocked(r.prompt)) { r.onDone(ImgResult(false, err = R.string.err_blocked)); return false }
         if (mm.selected(Catalog.GEN)?.takeIf { mm.isReady(it.id) } == null) { needModel = Catalog.GEN; return false }
         ensureWorker(ctx.applicationContext)
         cancelled.remove(r.id)

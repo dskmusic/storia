@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
@@ -225,7 +226,7 @@ fun SectionCard(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVecto
 @Composable
 fun Modifier.clearFocusOnTap(): Modifier {
     val fm = androidx.compose.ui.platform.LocalFocusManager.current
-    return pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { fm.clearFocus() } }
+    return pointerInput(Unit) { detectTapGestures { fm.clearFocus() } }
 }
 
 /** Al salir de la app el foco se suelta, para que no reaparezca el teclado al volver. */

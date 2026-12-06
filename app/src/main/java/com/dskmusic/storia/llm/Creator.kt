@@ -37,13 +37,13 @@ object Creator {
     fun cancelStory() { storyJob?.cancel() }
     fun cancelChar() { charJob?.cancel() }
 
-    fun idea(ctx: Context, genre: String, lang: String) {
+    fun idea(ctx: Context, genre: String, lang: String, opts: com.dskmusic.storia.data.StoryOpts = com.dskmusic.storia.data.StoryOpts()) {
         if (storyActive) return
         val app = ctx.applicationContext
         ideaBusy = true
         val p = Progress().also { it.add(app.getString(R.string.log_loading)); ideaProg = it }
         storyJob = StoriaApp.appScope.launch {
-            try { ideaResult = Engine.randomIdea(app, genre, lang, p) }
+            try { ideaResult = Engine.randomIdea(app, genre, lang, opts, p) }
             catch (e: CancellationException) { throw e }
             catch (e: Throwable) { error = aiMessage(app, e) }
             finally { ideaBusy = false }

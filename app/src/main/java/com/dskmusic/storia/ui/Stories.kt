@@ -151,7 +151,7 @@ fun StoryNewScreen(nav: Nav) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton({
                             if (!Engine.llmReady()) { needModel = true; return@OutlinedButton }
-                            Creator.idea(ctx, genreText, lang)
+                            Creator.idea(ctx, genreText, lang, buildOpts())
                         }, enabled = !busy) { Icon(Icons.Default.Casino, null, Modifier.size(18.dp)); Text(stringResource(R.string.random_idea), Modifier.padding(start = 6.dp), maxLines = 1) }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

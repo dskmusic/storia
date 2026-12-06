@@ -213,13 +213,13 @@ object Engine {
 
     private fun JsonObject.str(k: String) = this[k]?.let { (it as? JsonPrimitive)?.contentOrNull } ?: ""
 
-    suspend fun randomIdea(ctx: Context, genre: String, lang: String, p: Progress? = null): String = session(ctx, fresh = true) {
+    suspend fun randomIdea(ctx: Context, genre: String, lang: String, opts: StoryOpts = StoryOpts(), p: Progress? = null): String = session(ctx, fresh = true) {
         p?.add(ctx.getString(R.string.log_thinking))
         val r = gen(
             listOf(
                 sys("You invent premises for interactive stories. Write ONE original, intriguing premise of 2 or 3 sentences in ${Lang.name(lang)}: a specific protagonist with a flaw or a secret, a vivid and unusual place, a concrete goal with something at stake, and an unexpected complication. " +
-                    "Be specific and surprising; avoid clichés (chosen one, ancient prophecy, generic kingdoms, mysterious strangers). Give the protagonist no name. ${safety()} Output only the premise."),
-                usr("Genre: ${genre.ifBlank { "any" }}. Draw inspiration from: ${Registry.seedWords()}." + Registry.ideas(ctx).let { if (it.isEmpty()) "" else " Do not repeat the themes of these earlier premises: " + it.joinToString(" | ") { x -> "\"$x…\"" } + "." } + Lang.tag(lang)),
+                    "Be specific and surprising; avoid clichés (chosen one, ancient prophecy, generic kingdoms, mysterious strangers). ${if (opts.pname.isBlank()) "Give the protagonist no name. " else ""}${safety()} Output only the premise."),
+                usr("Genre: ${genre.ifBlank { "any" }}." + (genderText(opts.pgender).takeIf { it.isNotBlank() }?.let { " The protagonist MUST be $it." } ?: "") + (if (opts.pname.isNotBlank()) " The protagonist is named ${opts.pname}." else "") + (if (opts.others.isNotEmpty()) " Other characters: ${opts.others.joinToString(", ")}." else "") + " Draw inspiration from: ${Registry.seedWords()}." + Registry.ideas(ctx).let { if (it.isEmpty()) "" else " Do not repeat the themes of these earlier premises: " + it.joinToString(" | ") { x -> "\"$x…\"" } + "." } + Lang.tag(lang)),
             ), null, 170, 0.95f,
         ).trim()
         Registry.addIdea(ctx, r)
@@ -228,7 +228,7 @@ object Engine {
     }
 
     private fun genderText(g: String) = when {
-        g == "f" -> "a woman"; g == "m" -> "a man"
+        g == "f" -> "a woman (female: she/her, feminine forms)"; g == "m" -> "a man (male: he/him, masculine forms)"
         g == "nb" -> "non-binary (avoid gendered pronouns and words about them where the language allows)"
         g == "fl" -> "gender-fluid (do not fix a gender; use neutral wording)"
         g.startsWith("x:") -> "described by the user as: ${g.drop(2)}"
@@ -264,6 +264,7 @@ object Engine {
                     "Create ${when (opts.complexity) { 0 -> "2"; 2 -> "4 or 5"; else -> "3" }} characters. gender is \"f\" or \"m\" (the closest match for voice). ${optsRules(opts)}${safety()}\n" +
                     "Example output: {\"title\": \"El Último Tren\", \"tone\": \"nostálgico y tenso\", \"setting\": \"Una estación nevada...\", \"goal\": \"Descubrir quién envió la carta\", \"rules\": \"Sin magia; todo tiene explicación\", \"characters\": [{\"name\": \"<first name>\", \"gender\": \"f\", \"appearance\": \"woman in her 30s, short black hair, long grey coat, tired green eyes\", \"look\": \"mujer de unos 30 años, pelo corto y negro, abrigo largo gris, ojos verdes cansados\"}]}"),
                 usr("Idea: $idea" + (if (genre.isNotBlank()) "\nGenre: $genre" else "") +
+                    (genderText(opts.pgender).takeIf { it.isNotBlank() }?.let { "\nThe protagonist (first character) MUST be $it, and the idea and the appearance must match that; if the idea says otherwise, change it." } ?: "") +
                     (if (opts.pname.isNotBlank()) "\nThe protagonist is named ${opts.pname}." else "") +
                     (if (opts.others.isNotEmpty()) "\nAlso include these characters by name: ${opts.others.joinToString(", ")}." else "") +
                     (Registry.titles(ctx).takeIf { it.isNotEmpty() }?.let { "\nDo not reuse these titles: ${it.joinToString(", ")}." } ?: "") + Lang.tagSheet(lang)),
@@ -284,6 +285,9 @@ object Engine {
                 else chars.add(SChar(n, "f", "", (System.nanoTime() xor n.hashCode().toLong()) and 0xFFFFFFFFL))
             }
         }
+        // el aspecto del protagonista debe decir su género (lo lee el generador de imágenes)
+        val gw = when (opts.pgender) { "f" -> "woman"; "m" -> "man"; "nb", "fl" -> "androgynous person"; else -> "" }
+        if (gw.isNotEmpty() && !Regex("woman|man|girl|boy|female|male|person|lady|guy", RegexOption.IGNORE_CASE).containsMatchIn(chars[0].desc)) chars[0] = chars[0].copy(desc = "$gw, ${chars[0].desc}")
         val title = o.str("title")
         Registry.addTitle(ctx, title); Registry.addNames(ctx, chars.map { it.name })
         Story(title = title, idea = idea, genre = genre, tone = o.str("tone"), setting = o.str("setting"), goal = o.str("goal"), rules = o.str("rules"), lang = lang, chars = chars, opts = opts)
@@ -293,7 +297,7 @@ object Engine {
         val o = s.opts
         append("You are the narrator of an interactive story game (text adventure). Write ALL text in ${Lang.name(s.lang)}, never in another language.\n")
         append("WORLD BIBLE\nTitle: ${s.title}\nTone: ${s.tone}\nSetting: ${s.setting}\nGoal: ${s.goal}\nRules: ${s.rules}\nCharacters:\n")
-        s.chars.forEachIndexed { i, c -> append("- ${c.name}${if (i == 0) " (the player's character)" else ""}: ${c.desc}\n") }
+        s.chars.forEachIndexed { i, c -> append("- ${c.name}${if (i == 0) " (the player's character${genderText(o.pgender).takeIf { it.isNotBlank() }?.let { ", $it" } ?: ""})" else ""}: ${c.desc}\n") }
         append("\nEach turn reply with ONE JSON object: {\"narration\": ..., \"options\": [...], \"image\": ..., \"state\": ...}\n")
         val voice = when (o.person) {
             "1" -> "first person singular (\"I\"), present tense, as if the protagonist were telling it"

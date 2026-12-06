@@ -233,14 +233,12 @@ fun CharEditScreen(id: String?, nav: Nav) {
                         fun sample() {
                             val sid = Voice.sid(gender, voice)
                             val l = Lang.code(lang)
-                            // muestras ya grabadas (assets/voices): Supertonic o Kokoro según el modelo que hable en ese idioma
-                            val d = Voice.effective(l)
-                            val f = java.io.File(ctx.cacheDir, "voice_sample_${d?.id}_${l}_$sid.wav")
-                            if (!f.isFile) runCatching { ctx.assets.open("voices/${if (d?.engine == "kokoro") "kokoro_" else ""}${l}_$sid.wav").use { i -> f.outputStream().use { o -> i.copyTo(o) } } }
+                            val f = java.io.File(ctx.cacheDir, "voice_sample_${l}_$sid.wav")
+                            if (!f.isFile) runCatching { ctx.assets.open("voices/${l}_$sid.wav").use { i -> f.outputStream().use { o -> i.copyTo(o) } } }
                             Speaker.stop()
                             Speaker.speak(ctx, k, emptyList(), l, f) {}
                         }
-                        (0 until Voice.count(Lang.code(lang))).forEach { v -> FilterChip(voice == v, { voice = v; Speaker.stop(); sample() }, { Text(stringResource(R.string.voice_n, v + 1)) }) }
+                        (0..4).forEach { v -> FilterChip(voice == v, { voice = v; Speaker.stop(); sample() }, { Text(stringResource(R.string.voice_n, v + 1)) }) }
                         val playing = Speaker.playing == k || Speaker.preparing == k
                         OutlinedButton({ if (playing) Speaker.stop() else sample() }) { Icon(if (playing) Icons.Default.Stop else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(stringResource(R.string.listen), Modifier.padding(start = 4.dp), maxLines = 1) }
                     }

@@ -38,7 +38,6 @@ import java.io.File
 private const val BENCH_PROMPT = "Write a long, detailed story about a lighthouse keeper who finds a mysterious glass bottle on the beach after a storm. Describe the sea, the weather, the keeper's thoughts and what the message inside says. "
 private const val BENCH_ES = "Escribe un relato largo y detallado sobre un farero que encuentra una botella de cristal misteriosa en la playa tras una tormenta. Describe el mar, el tiempo, los pensamientos del farero y el mensaje que hay dentro. "
 private const val BENCH_IMG = "a lighthouse on a rocky coast at sunset, dramatic clouds, detailed painting"
-private const val BENCH_VOICE_ES = "El viejo farero caminaba despacio por la playa, buscando cualquier cosa que la tormenta hubiera dejado."
 private const val BENCH_VOICE = "The old lighthouse keeper walked slowly along the beach, looking for anything the storm had left behind."
 
 /** Estrellas (1-5) solo por velocidad. Texto: tok/s de escritura (umbrales ajustados con 10 modelos medidos en un 14T Pro: 14-37 tok/s). Imagen: medido con 3 modelos SDXS en ahorro de batería (15-26 s), umbrales algo generosos. Voz: estimado, sin datos. */
@@ -109,7 +108,7 @@ fun PerfScreen(nav: Nav) {
                             Resident.prepare(ctx, Resident.Kind.TTS)
                             if (i == 0) Voice.release()
                             val tmp = File(ctx.cacheDir, "bench_voice.wav"); val t0 = System.currentTimeMillis()
-                            withContext(Dispatchers.Default) { Voice.say(ctx, listOf((if (def.langs == listOf("es")) BENCH_VOICE_ES else BENCH_VOICE) to Voice.sid("f", 0)), if (def.langs == listOf("es")) "es" else "en", tmp, false) }
+                            withContext(Dispatchers.Default) { Voice.say(ctx, listOf(BENCH_VOICE to Voice.sid("f", 0)), "en", tmp, false) }
                             Telemetry.add(Run(System.currentTimeMillis(), "voice", def.id, true, totalMs = System.currentTimeMillis() - t0, threads = StoriaApp.prefs.threadMode, perf = StoriaApp.prefs.perfMode))
                             if (tmp.isFile) sampleWav = tmp
                         }

@@ -31,7 +31,7 @@ object Speaker {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
 
-    fun ready() = StoriaApp.models.selected(Catalog.TTS)?.let { StoriaApp.models.isReady(it.id) } == true
+    fun ready() = StoriaApp.models.def("supertonic3")?.let { StoriaApp.models.isReady(it.id) } == true
 
     fun stop() { job?.cancel(); Voice.stop(); playing = null; preparing = null; level = 0f }
 

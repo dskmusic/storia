@@ -39,8 +39,6 @@ data class ModelDef(
     val speed: Int = 2,
     val hybrid: Boolean = false,
     val params: String = "",
-    /** Solo voz: "" = Supertonic, "kokoro" (solo inglés; en otros idiomas se usa Supertonic). */
-    val engine: String = "",
 ) {
     val totalSize: Long get() = files.sumOf { it.size }
 }

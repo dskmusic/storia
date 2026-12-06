@@ -1,0 +1,245 @@
+package com.dskmusic.storia.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.dskmusic.storia.Nav
+import com.dskmusic.storia.R
+import com.dskmusic.storia.Screen
+import com.dskmusic.storia.StoriaApp
+import com.dskmusic.storia.ai.Catalog
+import com.dskmusic.storia.ai.ImageGen
+import com.dskmusic.storia.ai.ImgReq
+import com.dskmusic.storia.data.Character
+import com.dskmusic.storia.data.Chat
+import com.dskmusic.storia.data.Msg
+import com.dskmusic.storia.llm.Engine
+import com.dskmusic.storia.llm.Lang
+import com.dskmusic.storia.tts.Speaker
+import com.dskmusic.storia.tts.Voice
+import kotlinx.coroutines.launch
+
+/** Crea un chat nuevo con [c] (con su saludo si lo tiene) y devuelve su id. */
+fun startChat(c: Character): String {
+    val greet = c.greeting.trim()
+    val chat = Chat(charId = c.id, title = c.name, msgs = if (greet.isEmpty()) emptyList() else listOf(Msg(role = "bot", text = greet)))
+    StoriaApp.store.save(chat)
+    return chat.id
+}
+
+@Composable
+fun CharactersScreen(nav: Nav) {
+    val ctx = LocalContext.current
+    val notice = rememberNotice()
+    val scope = rememberCoroutineScope()
+    var aiDlg by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var needModel by remember { mutableStateOf(false) }
+    var idea by remember { mutableStateOf("") }
+    var prog by remember { mutableStateOf<com.dskmusic.storia.llm.Progress?>(null) }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var sort by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    var ren by remember { mutableStateOf<String?>(null) }
+    var del by remember { mutableStateOf<String?>(null) }
+    val q = SearchIndex.norm(query.trim())
+    val all = StoriaApp.store.characters.toList()
+    val list = remember(all, q, sort) {
+        all.filter { c -> q.isEmpty() || SearchIndex.get(c.id, c.created + c.name.hashCode() + c.personality.hashCode() + c.desc.hashCode()) { c.name + " " + c.personality + " " + c.speech + " " + c.desc + " " + c.greeting }.contains(q) }.let { l ->
+            when (sort) {
+                1 -> l.sortedByDescending { it.created }
+                2 -> l.sortedBy { it.created }
+                else -> l.sortedBy { SearchIndex.norm(it.name) }
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
+            Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button({ nav.push(Screen.CharEdit(null)) }, Modifier.weight(1f)) { Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Text(stringResource(R.string.new_char), Modifier.padding(start = 6.dp), maxLines = 1) }
+                    OutlinedButton({ if (Engine.llmReady()) aiDlg = true else needModel = true }, Modifier.weight(1f), enabled = !busy) {
+                        if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.char_with_ai), Modifier.padding(start = 6.dp), maxLines = 1)
+                    }
+                }
+                if (busy) prog?.let { ConsoleCard(it) }
+                if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, listOf(R.string.sort_name, R.string.sort_recent, R.string.sort_oldest))
+                if (all.isEmpty()) Text(stringResource(R.string.chars_empty), Modifier.padding(top = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else if (list.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.hintedScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    list.forEach { c ->
+                        Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.CharEdit(c.id)) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Avatar(StoriaApp.store.media(c.id, "portrait.jpg").takeIf { c.portrait }, 56.dp)
+                                Column(Modifier.weight(1f)) {
+                                    Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(c.personality, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                                IconButton({ nav.push(Screen.Chat(startChat(c))) }) { Icon(Icons.Default.ChatBubble, stringResource(R.string.chat_with, c.name), tint = MaterialTheme.colorScheme.primary) }
+                                ItemMenu({ ren = c.id }, { del = c.id })
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+        NoticeHost(notice)
+    }
+    if (aiDlg) AlertDialog(
+        onDismissRequest = { aiDlg = false },
+        title = { Text(stringResource(R.string.char_with_ai)) },
+        text = { OutlinedTextField(idea, { idea = it }, label = { Text(stringResource(R.string.char_idea)) }, supportingText = { Text(stringResource(R.string.char_idea_hint)) }, minLines = 2) },
+        confirmButton = {
+            Button({
+                aiDlg = false; busy = true
+                val pr = com.dskmusic.storia.llm.Progress().also { it.add(ctx.getString(R.string.log_loading)); prog = it }
+                scope.launch {
+                    try {
+                        val d = Engine.character(ctx, idea, Lang.code(), pr)
+                        val c = Character(name = d.name, gender = d.gender, personality = d.personality, speech = d.speech, desc = d.look, descEn = d.appearance, descEnSrc = d.look.trim().hashCode(), greeting = d.greeting, voice = (0..4).random())
+                        StoriaApp.store.save(c); nav.push(Screen.CharEdit(c.id))
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e
+                    } catch (e: Throwable) { notice.show(aiMessage(ctx, e), false) } finally { busy = false }
+                }
+            }) { Text(stringResource(R.string.create)) }
+        },
+        dismissButton = { TextButton({ aiDlg = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    ren?.let { id -> StoriaApp.store.character(id)?.let { c -> RenameDialog(c.name, { ren = null }) { t -> StoriaApp.store.save(c.copy(name = t)); ren = null } } }
+    del?.let { id -> ConfirmDialog(R.string.delete_char_title, stringResource(R.string.delete_char_body, StoriaApp.store.character(id)?.name.orEmpty()), R.string.delete, { del = null }) { StoriaApp.store.deleteCharacter(id); del = null } }
+    if (needModel) NeedModelDialog(Catalog.LLM, { needModel = false }, { needModel = false; nav.push(Screen.Models) }) { needModel = false }
+}
+
+@Composable
+fun CharEditScreen(id: String?, nav: Nav) {
+    val ctx = LocalContext.current
+    val store = StoriaApp.store
+    val existing = remember(id) { id?.let { store.character(it) } }
+    val base = remember(id) { existing ?: Character() }
+    var name by remember { mutableStateOf(base.name) }
+    var gender by remember { mutableStateOf(base.gender) }
+    var personality by remember { mutableStateOf(base.personality) }
+    var speech by remember { mutableStateOf(base.speech) }
+    var desc by remember { mutableStateOf(base.desc) }
+    var greeting by remember { mutableStateOf(base.greeting) }
+    var lang by remember { mutableStateOf(base.lang) }
+    var voice by remember { mutableStateOf(base.voice) }
+    var faceId by remember { mutableStateOf(base.faceId) }
+    var delDlg by remember { mutableStateOf(false) }
+    var viewer by remember { mutableStateOf<java.io.File?>(null) }
+    var needGroup by remember { mutableStateOf<String?>(null) }
+    val notice = rememberNotice()
+    val scope = rememberCoroutineScope()
+    var translating by remember { mutableStateOf(false) }
+    // el retrato se actualiza solo cuando termina de dibujarse
+    val cur = store.character(base.id) ?: base
+    val key = "char:${base.id}"
+    fun draft() = cur.copy(name = name.trim(), gender = gender, personality = personality.trim(), speech = speech.trim(), desc = desc.trim(), greeting = greeting.trim(), lang = lang, voice = voice, faceId = faceId)
+    val valid = name.isNotBlank()
+
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = { StoriaTopBar(nav) { if (existing != null) IconButton({ delDlg = true }) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) } } },
+            bottomBar = {
+                Button({ store.save(draft()); nav.pop() }, Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding(), enabled = valid) { Text(stringResource(R.string.save)) }
+            },
+        ) { pad ->
+            Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.char_name)) })
+                Text(stringResource(R.string.char_gender), style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(gender == "f", { gender = "f" }, { Text(stringResource(R.string.gender_f)) })
+                    FilterChip(gender == "m", { gender = "m" }, { Text(stringResource(R.string.gender_m)) })
+                }
+                OutlinedTextField(personality, { personality = it.take(600) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.char_personality)) }, minLines = 2)
+                OutlinedTextField(speech, { speech = it.take(400) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.char_speech)) }, minLines = 2)
+                OutlinedTextField(desc, { desc = it.take(400) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.char_desc)) }, supportingText = { Text(stringResource(R.string.char_desc_hint)) }, minLines = 2)
+                OutlinedTextField(greeting, { greeting = it.take(500) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.char_greeting)) }, minLines = 2)
+                Text(stringResource(R.string.char_lang), style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("" to stringResource(R.string.char_lang_default), "es" to "Español", "en" to "English").forEach { (k, l) -> FilterChip(lang == k, { lang = k }, { Text(l) }) }
+                }
+                // voz: 5 por género, con prueba
+                Text(stringResource(R.string.char_voice), style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (0..4).forEach { v -> FilterChip(voice == v, { voice = v }, { Text(stringResource(R.string.voice_n, v + 1)) }) }
+                    val k = "sample"
+                    val playing = Speaker.playing == k || Speaker.preparing == k
+                    OutlinedButton({
+                        val l = Lang.code(lang)
+                        val txt = if (l == "es") "Hola, soy ${name.ifBlank { "tu personaje" }}. Así sueno cuando hablo contigo." else "Hello, I'm ${name.ifBlank { "your character" }}. This is how I sound when I talk to you."
+                        val f = java.io.File(ctx.cacheDir, "voice_sample_${gender}_${voice}_$l.wav")
+                        f.delete()
+                        if (!Speaker.speak(ctx, k, listOf(txt to Voice.sid(gender, voice)), l, f) {}) needGroup = Catalog.TTS
+                    }) { Icon(if (playing) Icons.Default.Stop else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(stringResource(R.string.listen), Modifier.padding(start = 4.dp), maxLines = 1) }
+                }
+                // retrato
+                Text(stringResource(R.string.char_portrait), style = MaterialTheme.typography.labelLarge)
+                val pfile = store.media(base.id, "portrait.jpg")
+                val busy = ImageGen.isQueued(key)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val img = rememberImage(pfile.takeIf { cur.portrait }, 512)
+                    Box(Modifier.size(140.dp).clip(RoundedCornerShape(16.dp)).clickable(enabled = img != null) { viewer = pfile }, contentAlignment = Alignment.Center) {
+                        if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Avatar(null, 140.dp)
+                        if (busy) CircularProgressIndicator()
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button({
+                            if (desc.isBlank()) { notice.show(ctx.getString(R.string.err_need_desc), false); return@Button }
+                            val d = draft(); store.save(d)
+                            scope.launch {
+                                translating = true
+                                val en = try { Engine.english(ctx, d) } finally { translating = false }
+                                val ok = ImageGen.enqueue(ctx, ImgReq(key, ImageGen.compose("portrait of $en, face closeup, looking at the camera"), d.seed, pfile, portrait = true, faceId = d.faceId) { r ->
+                                    if (r.ok) store.character(d.id)?.let { store.save(it.copy(portrait = true, mouth = r.mouth?.toList().orEmpty())) }
+                                    else if (r.err != 0) notice.show(ctx.getString(r.err), false)
+                                })
+                                if (!ok && ImageGen.needModel != null) needGroup = Catalog.GEN
+                            }
+                        }, enabled = !busy && !translating) { Text(stringResource(if (cur.portrait) R.string.portrait_redo else R.string.portrait_make), maxLines = 1) }
+                        if (busy) TextButton({ ImageGen.cancel(key) }) { Text(stringResource(R.string.cancel)) }
+                        Text(stringResource(R.string.portrait_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                // cara guardada
+                val faces = StoriaApp.faces.items
+                if (faces.isNotEmpty()) {
+                    Text(stringResource(R.string.char_face), style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(faceId.isEmpty(), { faceId = "" }, { Text(stringResource(R.string.face_none)) })
+                        faces.forEach { f -> FilterChip(faceId == f.id, { faceId = f.id }, { Text(f.name) }, leadingIcon = { Icon(Icons.Default.Face, null, Modifier.size(16.dp)) }, enabled = !StoriaApp.prefs.adult) }
+                    }
+                    if (StoriaApp.prefs.adult) Text(stringResource(R.string.face_adult_off), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+        NoticeHost(notice)
+    }
+    Speaker.error?.let { e -> LaunchedEffect(e) { notice.show(ctx.getString(e), false); Speaker.error = null } }
+    viewer?.let { ImageViewer(it) { viewer = null } }
+    needGroup?.let { g -> NeedModelDialog(g, { needGroup = null; ImageGen.needModel = null }, { needGroup = null; nav.push(Screen.Models) }) { needGroup = null; ImageGen.needModel = null } }
+    if (delDlg) ConfirmDialog(R.string.delete_char_title, stringResource(R.string.delete_char_body, name), R.string.delete, { delDlg = false }) {
+        delDlg = false; store.deleteCharacter(base.id); nav.pop()
+    }
+}

@@ -1,0 +1,113 @@
+
+# =====================================================================================
+#  Storia by DSK · archivos que NO se suben a GitHub
+# =====================================================================================
+
+# --- Secretos y configuración local (¡nunca subir!) --------------------------------
+local.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+keystore.properties
+google-services.json
+.env
+.env.*
+secrets/
+
+# --- Copias de seguridad y archivos personales -------------------------------------
+.backups/
+.backup/
+_backups/
+_backup/
+*.rar
+*.7z
+*.zip
+CREAR BACKUP.pyw
+*.pyw
+.claude/
+*.lnk
+PREPARAR_GITHUB.md
+MODELOS.md
+PLAN.md
+PROMPT_*.md
+*.gguf
+*.wav
+!app/src/main/assets/**
+prompt_*.md
+prompt_*.txt
+icono.png
+playstore/
+HTML/
+docs/*
+!docs/screenshots/
+manuales/
+/screenshots/
+capturas/
+
+# Scripts personales (gradlew.bat sí se sube)
+subir_cambios.bat
+subir_secretos.bat
+bajar_*.bat
+configurar_*.bat
+
+# --- Android Studio / Gradle / compilación -----------------------------------------
+*.iml
+.idea/
+.gradle/
+.kotlin/
+build/
+app/build/
+app/release/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.log
+
+# --- Carpeta "gradle": solo el wrapper y el catálogo de versiones se suben ---------
+gradle/*
+!gradle/wrapper/
+gradle/wrapper/*
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+!gradle/libs.versions.toml
+
+# --- Modelos de IA (se descargan en el móvil; nunca van en el repositorio) ---------
+*.onnx
+*.tflite
+*.ort
+*.bin
+*.pt
+*.safetensors
+
+# --- Sistema operativo y editores ---------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# =====================================================================================
+#  Solo código y lo necesario para compilar: fuera scripts y documentos personales
+# =====================================================================================
+*.bat
+!gradlew.bat
+*.cmd
+*.ps1
+*.py
+*.pyw
+*.md
+!README.md
+!README.es.md
+hs_err_pid*
+replay_pid*
+
+# Excepción: el modelo de ampliación (ncnn, 2,4 MB) va dentro de la app (assets) y sí se versiona.
+!app/src/main/assets/sr/*.bin
+PROGRESO.md
+_research/
+_backup_api36/

@@ -1,0 +1,226 @@
+package com.dskmusic.storia.llm
+
+import android.content.Context
+import androidx.compose.runtime.mutableStateMapOf
+import com.dskmusic.storia.BusyService
+import com.dskmusic.storia.StoriaApp
+import com.dskmusic.storia.ai.ImageGen
+import com.dskmusic.storia.ai.ImgReq
+import com.dskmusic.storia.data.Msg
+import com.dskmusic.storia.ui.aiMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+private fun newSeed(): Long = (System.nanoTime() xor System.currentTimeMillis()) and 0xFFFFFFFFL
+
+/** Chat con personaje: el trabajo vive aquí (no en la pantalla) para seguir si el usuario sale y volver sin perder nada. */
+object ChatRunner {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /** Texto de la respuesta mientras se escribe, por chat. */
+    val live = mutableStateMapOf<String, String>()
+    val errors = mutableStateMapOf<String, String>()
+    /** Ids "chat:mensaje" a los que se está escribiendo el prompt de la imagen (antes de entrar en la cola de dibujo). */
+    val drafting = mutableStateMapOf<String, Boolean>()
+    private val jobs = HashMap<String, Job>()
+
+    fun busy(chatId: String) = live.containsKey(chatId)
+
+    fun send(ctx: Context, chatId: String, text: String) {
+        if (busy(chatId) || text.isBlank()) return
+        val st = StoriaApp.store
+        val chat = st.chat(chatId) ?: return
+        if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(text)) { errors[chatId] = ctx.getString(com.dskmusic.storia.R.string.err_minors); return }
+        st.save(chat.copy(msgs = chat.msgs + Msg(role = "user", text = text.trim())))
+        reply(ctx, chatId)
+    }
+
+    /** Escribe la siguiente respuesta del personaje. */
+    fun reply(ctx: Context, chatId: String) {
+        if (busy(chatId)) return
+        val st = StoriaApp.store
+        val chat = st.chat(chatId) ?: return
+        val c = st.character(chat.charId) ?: return
+        errors.remove(chatId)
+        live[chatId] = ""
+        val t0 = System.currentTimeMillis()
+        jobs[chatId] = scope.launch {
+            try {
+                val r = Engine.chatReply(ctx.applicationContext, c, chat) { live[chatId] = it }
+                val fresh = st.chat(chatId) ?: return@launch
+                val text = r.text.ifBlank { return@launch }
+                st.save(fresh.copy(msgs = fresh.msgs + Msg(role = "bot", text = text, ms = System.currentTimeMillis() - t0), summary = r.chat.summary, summarized = r.chat.summarized))
+                if (!com.dskmusic.storia.StoriaApp.visible && StoriaApp.prefs.notifyDone) BusyService.done(ctx.applicationContext, com.dskmusic.storia.R.string.notif_done)
+            } catch (e: CancellationException) {
+                val part = live[chatId].orEmpty().trim()
+                val fresh = st.chat(chatId)
+                if (part.isNotEmpty() && fresh != null) st.save(fresh.copy(msgs = fresh.msgs + Msg(role = "bot", text = part, ms = System.currentTimeMillis() - t0)))
+            } catch (e: Throwable) {
+                android.util.Log.e("Storia", "chat reply failed", e)
+                errors[chatId] = aiMessage(ctx, e)
+            } finally { live.remove(chatId); jobs.remove(chatId) }
+        }
+    }
+
+    fun cancel(chatId: String) { jobs[chatId]?.cancel() }
+
+    /** Borra la última respuesta del personaje y escribe otra. */
+    fun regenerate(ctx: Context, chatId: String) {
+        if (busy(chatId)) return
+        val st = StoriaApp.store
+        val chat = st.chat(chatId) ?: return
+        val last = chat.msgs.lastOrNull() ?: return
+        if (last.role != "bot") { reply(ctx, chatId); return }
+        st.save(chat.copy(msgs = chat.msgs.dropLast(1)))
+        reply(ctx, chatId)
+    }
+
+    /** El LLM escribe el prompt de imagen en inglés a partir del mensaje y la ficha; se dibuja en segundo plano. Devuelve false si falta el modelo de imagen. */
+    fun illustrate(ctx: Context, chatId: String, msgId: String): Boolean {
+        val st = StoriaApp.store
+        val chat = st.chat(chatId) ?: return true
+        val msg = chat.msgs.firstOrNull { it.id == msgId } ?: return true
+        val c = st.character(chat.charId)
+        if (!imageReady()) { ImageGen.needModel = com.dskmusic.storia.ai.Catalog.GEN; return false }
+        val key = "$chatId:$msgId"
+        if (drafting[key] == true || ImageGen.isQueued(key)) return true
+        drafting[key] = true
+        val t0 = System.currentTimeMillis()
+        scope.launch {
+            try {
+                val p = Engine.imagePrompt(ctx.applicationContext, msg.text, c?.let { Engine.english(ctx.applicationContext, it) }.orEmpty())
+                ImageGen.enqueue(ctx.applicationContext, ImgReq(key, ImageGen.compose(p), newSeed(), st.media(chatId, "$msgId.jpg"),
+                    faceId = c?.faceId.orEmpty()) { res ->
+                    if (res.ok) st.chat(chatId)?.let { ch -> st.save(ch.copy(msgs = ch.msgs.map { if (it.id == msgId) it.copy(img = "$msgId.jpg", imgMs = System.currentTimeMillis() - t0) else it })) }
+                    else if (res.err != 0) errors[chatId] = ctx.getString(res.err)
+                })
+            } catch (e: CancellationException) { throw e
+            } catch (e: Throwable) { errors[chatId] = aiMessage(ctx, e) } finally { drafting.remove(key) }
+        }
+        return true
+    }
+
+    fun imageReady() = StoriaApp.models.selected(com.dskmusic.storia.ai.Catalog.GEN)?.let { StoriaApp.models.isReady(it.id) } == true
+}
+
+/** Historias interactivas: igual que [ChatRunner], el trabajo vive fuera de la pantalla. */
+object StoryRunner {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /** Narración del turno que se está escribiendo, por historia. */
+    val live = mutableStateMapOf<String, String>()
+    /** Qué hace la IA en este turno: 0 leyendo la historia, 1 narrando, 2 preparando opciones, 3 últimos detalles, 4 resumiendo. */
+    val phase = mutableStateMapOf<String, Int>()
+    val errors = mutableStateMapOf<String, String>()
+    val drafting = mutableStateMapOf<String, Boolean>()
+    private val jobs = HashMap<String, Job>()
+
+    fun busy(id: String) = live.containsKey(id)
+
+    /** Siguiente turno. [action] vacía = empezar la historia. */
+    fun act(ctx: Context, storyId: String, action: String) {
+        if (busy(storyId)) return
+        val st = StoriaApp.store
+        val story = st.story(storyId) ?: return
+        if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(action)) { errors[storyId] = ctx.getString(com.dskmusic.storia.R.string.err_minors); return }
+        errors.remove(storyId)
+        live[storyId] = ""
+        val t0 = System.currentTimeMillis()
+        jobs[storyId] = scope.launch {
+            try {
+                val r = Engine.turn(ctx.applicationContext, story, action.trim(), { phase[storyId] = it }) { live[storyId] = it }
+                val fresh = st.story(storyId) ?: return@launch
+                val s2 = r.story.copy(turns = fresh.turns + r.turn.copy(ms = System.currentTimeMillis() - t0))
+                st.save(s2)
+                if (StoriaApp.prefs.autoImages && r.turn.imgPrompt.isNotBlank()) illustrate(ctx, storyId, s2.turns.lastIndex)
+                if (!StoriaApp.visible && StoriaApp.prefs.notifyDone) BusyService.done(ctx.applicationContext, com.dskmusic.storia.R.string.notif_done)
+            } catch (e: CancellationException) {
+                // cancelado: el turno a medias se descarta
+            } catch (e: Throwable) {
+                android.util.Log.e("Storia", "story turn failed", e)
+                errors[storyId] = aiMessage(ctx, e)
+            } finally { live.remove(storyId); phase.remove(storyId); jobs.remove(storyId) }
+        }
+    }
+
+    fun cancel(storyId: String) { jobs[storyId]?.cancel() }
+
+    /** Deshace el último turno (para volver a elegir). */
+    fun undo(storyId: String) {
+        if (busy(storyId)) return
+        val st = StoriaApp.store
+        val s = st.story(storyId) ?: return
+        if (s.turns.isEmpty()) return
+        val keep = s.turns.dropLast(1)
+        st.save(s.copy(turns = keep, summarized = minOf(s.summarized, keep.size)))
+    }
+
+    /** Dibuja el turno [index] (usa el prompt del narrador o, si no hay, lo escribe el LLM). Devuelve false si falta el modelo de imagen. */
+    fun illustrate(ctx: Context, storyId: String, index: Int): Boolean {
+        val st = StoriaApp.store
+        val s = st.story(storyId) ?: return true
+        val t = s.turns.getOrNull(index) ?: return true
+        if (!ChatRunner.imageReady()) { ImageGen.needModel = com.dskmusic.storia.ai.Catalog.GEN; return false }
+        val key = "$storyId:t$index"
+        if (drafting[key] == true || ImageGen.isQueued(key)) return true
+        drafting[key] = true
+        val t0 = System.currentTimeMillis()
+        scope.launch {
+            try {
+                val p = t.imgPrompt.ifBlank { Engine.imagePrompt(ctx.applicationContext, t.narration, s.chars.firstOrNull()?.desc.orEmpty()) }
+                enqueue(ctx, storyId, key, ImageGen.compose(p), newSeed(), "t$index.jpg") { name ->
+                    st.story(storyId)?.let { cur -> st.save(cur.copy(turns = cur.turns.mapIndexed { i, x -> if (i == index) x.copy(img = name, imgPrompt = x.imgPrompt.ifBlank { p }, imgMs = System.currentTimeMillis() - t0) else x })) }
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Throwable) { errors[storyId] = aiMessage(ctx, e) } finally { drafting.remove(key) }
+        }
+        return true
+    }
+
+    /** Portada: imagen del título y el mundo. */
+    fun cover(ctx: Context, storyId: String): Boolean {
+        val st = StoriaApp.store
+        val s = st.story(storyId) ?: return true
+        if (!ChatRunner.imageReady()) { ImageGen.needModel = com.dskmusic.storia.ai.Catalog.GEN; return false }
+        val key = "$storyId:cover"
+        if (drafting[key] == true || ImageGen.isQueued(key)) return true
+        drafting[key] = true
+        scope.launch {
+            try {
+                val p = Engine.imagePrompt(ctx.applicationContext, "Book cover illustration for the story \"${s.title}\". ${s.setting}. ${s.tone}", s.chars.firstOrNull()?.desc.orEmpty())
+                enqueue(ctx, storyId, key, ImageGen.compose("book cover illustration, $p"), newSeed(), "cover.jpg") { name ->
+                    st.story(storyId)?.let { cur -> st.save(cur.copy(cover = name)) }
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Throwable) { errors[storyId] = aiMessage(ctx, e) } finally { drafting.remove(key) }
+        }
+        return true
+    }
+
+    /** Retrato fijo de un personaje de la historia (semilla y descripción propias: se parece en todas las imágenes). */
+    fun portrait(ctx: Context, storyId: String, charIndex: Int, reseed: Boolean = false): Boolean {
+        val st = StoriaApp.store
+        var s = st.story(storyId) ?: return true
+        var c = s.chars.getOrNull(charIndex) ?: return true
+        if (reseed) {   // regenerar: otra semilla, si no saldría exactamente la misma cara
+            val ns = (System.nanoTime() xor c.name.hashCode().toLong()) and 0xFFFFFFFFL
+            st.save(s.copy(chars = s.chars.mapIndexed { i, x -> if (i == charIndex) x.copy(seed = ns) else x }))
+            s = st.story(storyId) ?: return true; c = s.chars[charIndex]
+        }
+        if (!ChatRunner.imageReady()) { ImageGen.needModel = com.dskmusic.storia.ai.Catalog.GEN; return false }
+        val key = "$storyId:c$charIndex"
+        if (ImageGen.isQueued(key)) return true
+        enqueue(ctx, storyId, key, ImageGen.compose("portrait of ${c.desc}, face closeup, looking at the camera"), c.seed, "char$charIndex.jpg", portrait = true) { name ->
+            st.story(storyId)?.let { cur -> st.save(cur.copy(chars = cur.chars.mapIndexed { i, x -> if (i == charIndex) x.copy(img = name) else x })) }
+        }
+        return true
+    }
+
+    private fun enqueue(ctx: Context, storyId: String, key: String, prompt: String, seed: Long, file: String, portrait: Boolean = false, ok: (String) -> Unit) {
+        ImageGen.enqueue(ctx.applicationContext, ImgReq(key, prompt, seed, StoriaApp.store.media(storyId, file), portrait = portrait) { res ->
+            if (res.ok) ok(file) else if (res.err != 0) errors[storyId] = ctx.getString(res.err)
+        })
+    }
+}

@@ -1,0 +1,178 @@
+package com.dskmusic.storia.ui
+
+import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dskmusic.storia.Nav
+import com.dskmusic.storia.R
+import com.dskmusic.storia.StoriaApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** Aviso centrado (tarjeta redondeada con icono) que se desvanece a los ~2,4 s y no intercepta toques. Nada de Snackbar. */
+class NoticeState {
+    var text by mutableStateOf<String?>(null)
+    var ok by mutableStateOf(true)
+    var tick by mutableIntStateOf(0)
+    fun show(t: String, ok: Boolean = true) { text = t; this.ok = ok; tick++ }
+}
+
+@Composable fun rememberNotice() = remember { NoticeState() }
+
+/** Se dibuja a nivel de pantalla (último hijo del Box raíz), nunca dentro de un bloque condicional. */
+@Composable
+fun NoticeHost(n: NoticeState) {
+    LaunchedEffect(n.tick) { if (n.text != null) { delay(2400); n.text = null } }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(n.text != null, enter = fadeIn(), exit = fadeOut()) {
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest), elevation = CardDefaults.cardElevation(8.dp), modifier = Modifier.padding(32.dp)) {
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(if (n.ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline, null, tint = if (n.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    Text(n.text ?: "", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+/** Barra superior estándar: solo "Storia" con el degradado animado y atrás. */
+@Composable
+fun StoriaTopBar(nav: Nav, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
+    TopAppBar(title = { AppTitle(26.sp, showBy = false) }, navigationIcon = { BackButton { nav.pop() } }, actions = actions)
+}
+
+/** Imagen JPEG de disco decodificada reducida (lado largo ≤ [max] px). null mientras carga o si no existe. */
+@Composable
+fun rememberImage(file: File?, max: Int = 1024, version: Long = 0L): ImageBitmap? {
+    val key = file?.let { it.path + it.lastModified() + version + StoriaApp.imageStamp }
+    return produceState<ImageBitmap?>(null, key) {
+        value = if (file == null || !file.isFile) null else withContext(Dispatchers.IO) {
+            runCatching {
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.path, o)
+                var s = 1
+                while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= max) s *= 2
+                BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = s })?.asImageBitmap()
+            }.getOrNull()
+        }
+    }.value
+}
+
+/** Retrato redondo del personaje (o un icono si aún no tiene). */
+@Composable
+fun Avatar(file: File?, size: Dp, modifier: Modifier = Modifier) {
+    val img = rememberImage(file, 256)
+    Box(modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+        if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Icon(Icons.Default.Person, null, Modifier.size(size / 2), tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** Diálogo de confirmación genérico. */
+@Composable
+fun ConfirmDialog(title: Int, body: String, confirm: Int, onDismiss: () -> Unit, onOk: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = { Text(body) },
+        confirmButton = { Button(onOk) { Text(stringResource(confirm)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Mensaje de error de IA ya traducido. */
+fun aiMessage(ctx: android.content.Context, e: Throwable): String = when (e) {
+    is com.dskmusic.storia.llm.AiException -> ctx.getString(e.res)
+    is OutOfMemoryError -> ctx.getString(R.string.err_memory)
+    else -> ctx.getString(R.string.err_ai)
+}
+
+/** Consola de progreso: cronómetro en vivo y los pasos que va dando la IA. */
+@Composable
+fun ConsoleCard(p: com.dskmusic.storia.llm.Progress) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(500); now = System.currentTimeMillis() } }
+    val s = (now - p.start) / 1000
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                Text("%d:%02d".format(s / 60, s % 60), style = MaterialTheme.typography.labelLarge)
+            }
+            p.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace) }
+        }
+    }
+}
+
+/** Cronómetro m:ss que arranca al aparecer (junto al "…" mientras la IA escribe). */
+@Composable
+fun LiveTimer(modifier: Modifier = Modifier) {
+    val start = remember { System.currentTimeMillis() }
+    var now by remember { mutableLongStateOf(start) }
+    LaunchedEffect(Unit) { while (true) { delay(250); now = System.currentTimeMillis() } }
+    val t = (now - start) / 1000
+    Text("⏱ %d:%02d".format(t / 60, t % 60), modifier, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** "", ".", "..", "..." en bucle: el "…" animado mientras la IA aún no ha escrito nada. */
+@Composable
+fun animatedDots(): String {
+    var n by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(350); n = (n + 1) % 4 } }
+    return ".".repeat(n).ifEmpty { " " }
+}
+
+/** "Generado en 12,3 s" (o m:ss si pasa de un minuto). */
+@Composable
+fun GenTime(ms: Long, modifier: Modifier = Modifier, label: Int = R.string.gen_in) {
+    if (ms <= 0) return
+    val t = if (ms < 60_000) "%.1f s".format(ms / 1000f) else "%d:%02d".format(ms / 60_000, ms / 1000 % 60)
+    Text(stringResource(label, t), modifier, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}

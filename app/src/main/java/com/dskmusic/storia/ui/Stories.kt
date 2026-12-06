@@ -1,0 +1,257 @@
+package com.dskmusic.storia.ui
+
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.dskmusic.storia.Nav
+import com.dskmusic.storia.R
+import com.dskmusic.storia.Screen
+import com.dskmusic.storia.StoriaApp
+import com.dskmusic.storia.ai.Catalog
+import com.dskmusic.storia.ai.ImageGen
+import com.dskmusic.storia.llm.Engine
+import com.dskmusic.storia.llm.Lang
+import com.dskmusic.storia.llm.StoryRunner
+import com.dskmusic.storia.tts.Speaker
+import com.dskmusic.storia.tts.Voice
+import kotlinx.coroutines.launch
+
+private val genres = listOf("fantasy", "sci-fi", "mystery", "horror", "romance", "adventure", "comedy", "post-apocalyptic")
+private val genreRes = listOf(R.string.g_fantasy, R.string.g_scifi, R.string.g_mystery, R.string.g_horror, R.string.g_romance, R.string.g_adventure, R.string.g_comedy, R.string.g_post)
+
+@Composable
+fun StoryNewScreen(nav: Nav) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val notice = rememberNotice()
+    var idea by remember { mutableStateOf("") }
+    var genre by remember { mutableStateOf(-1) }
+    var narrator by remember { mutableStateOf("f") }
+    var busy by remember { mutableStateOf(false) }
+    var prog by remember { mutableStateOf<com.dskmusic.storia.llm.Progress?>(null) }
+    var needModel by remember { mutableStateOf(false) }
+    val lang = Lang.code()
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
+            Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.new_story), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.story_genre), style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    genres.indices.forEach { i -> FilterChip(genre == i, { genre = if (genre == i) -1 else i }, { Text(stringResource(genreRes[i])) }) }
+                }
+                OutlinedTextField(idea, { idea = it.take(600) }, Modifier.fillMaxWidth(), minLines = 3, label = { Text(stringResource(R.string.story_idea)) }, supportingText = { Text(stringResource(R.string.story_idea_hint)) })
+                OutlinedButton({
+                    if (!Engine.llmReady()) { needModel = true; return@OutlinedButton }
+                    busy = true
+                    scope.launch {
+                        try { idea = Engine.randomIdea(ctx, genres.getOrNull(genre).orEmpty(), lang) }
+                        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                        catch (e: Throwable) { notice.show(aiMessage(ctx, e), false) } finally { busy = false }
+                    }
+                }, enabled = !busy) { Icon(Icons.Default.Casino, null, Modifier.size(18.dp)); Text(stringResource(R.string.random_idea), Modifier.padding(start = 6.dp)) }
+                Text(stringResource(R.string.narrator_voice), style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(narrator == "f", { narrator = "f" }, { Text(stringResource(R.string.gender_f)) })
+                    FilterChip(narrator == "m", { narrator = "m" }, { Text(stringResource(R.string.gender_m)) })
+                }
+                Button({
+                    if (!Engine.llmReady()) { needModel = true; return@Button }
+                    if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(idea)) { notice.show(ctx.getString(R.string.err_minors), false); return@Button }
+                    busy = true
+                    val pr = com.dskmusic.storia.llm.Progress().also { it.add(ctx.getString(R.string.log_loading)); prog = it }
+                    scope.launch {
+                        try {
+                            val w = Engine.world(ctx, idea.trim(), genres.getOrNull(genre).orEmpty(), lang, pr)
+                            val s = w.copy(narratorGender = narrator, voiceNarrator = (0..4).random(), chars = w.chars.map { it.copy(voice = (0..4).random()) })
+                            StoriaApp.store.save(s)
+                            nav.replace(Screen.Play(s.id))
+                            StoryRunner.act(ctx, s.id, "")
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e
+                        } catch (e: Throwable) { notice.show(aiMessage(ctx, e), false) } finally { busy = false }
+                    }
+                }, Modifier.fillMaxWidth(), enabled = idea.isNotBlank() && !busy) {
+                    Text(stringResource(if (busy) R.string.creating_world else R.string.start_story))
+                }
+                prog?.let { ConsoleCard(it) }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+        NoticeHost(notice)
+    }
+    if (needModel) NeedModelDialog(Catalog.LLM, { needModel = false }, { needModel = false; nav.push(Screen.Models) }) { needModel = false }
+}
+
+@Composable
+fun PlayScreen(id: String, nav: Nav) {
+    val ctx = LocalContext.current
+    val store = StoriaApp.store
+    val story = store.story(id)
+    if (story == null) { LaunchedEffect(Unit) { nav.pop() }; return }
+    val notice = rememberNotice()
+    var free by remember { mutableStateOf("") }
+    var needGroup by remember { mutableStateOf<String?>(null) }
+    var showChars by remember { mutableStateOf(false) }
+    var exportDlg by remember { mutableStateOf(false) }
+    var viewer by remember { mutableStateOf<java.io.File?>(null) }
+    var viewerRegen by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val live = StoryRunner.live[id]
+    val busy = live != null
+    val list = rememberLazyListState()
+    // siempre al final: al llegar texto, cambiar de fase, aparecer una imagen o terminar el turno
+    LaunchedEffect(story.turns.size, live?.length, busy, StoryRunner.phase[id], story.turns.lastOrNull()?.img) {
+        list.scrollToItem(maxOf(0, list.layoutInfo.totalItemsCount - 1)); list.scrollBy(1_000_000f)
+    }
+    StoryRunner.errors[id]?.let { LaunchedEffect(it) { notice.show(it, false); StoryRunner.errors.remove(id) } }
+    Speaker.error?.let { LaunchedEffect(it) { notice.show(ctx.getString(it), false); Speaker.error = null } }
+    DisposableEffect(Unit) { onDispose { Speaker.stop() } }
+    val last = story.turns.lastOrNull()
+
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                StoriaTopBar(nav) {
+                    IconButton({ exportDlg = true }, enabled = story.turns.isNotEmpty() && !busy) { Icon(Icons.Default.IosShare, stringResource(R.string.export_title)) }
+                    IconButton({ showChars = true }) { Icon(Icons.Default.Groups, stringResource(R.string.characters)) }
+                    IconButton({ StoryRunner.undo(id) }, enabled = !busy && story.turns.size > 1) { Icon(Icons.Default.Undo, stringResource(R.string.undo)) }
+                }
+            },
+            bottomBar = {
+                Column(Modifier.navigationBarsPadding().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!busy && last == null) Button({ StoryRunner.act(ctx, id, "") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.story_begin)) }
+                    if (!busy && last != null) {
+                        last.options.forEach { o -> OutlinedButton({ StoryRunner.act(ctx, id, o) }, Modifier.fillMaxWidth()) { Text(o, maxLines = 2, overflow = TextOverflow.Ellipsis) } }
+                    }
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(free, { free = it.take(500) }, Modifier.weight(1f), enabled = !busy && story.turns.isNotEmpty(), placeholder = { Text(stringResource(if (busy && story.turns.isEmpty()) R.string.story_wait_start else if (busy) R.string.story_wait else R.string.story_free)) }, maxLines = 3, shape = RoundedCornerShape(24.dp))
+                        if (busy && story.turns.isEmpty()) CircularProgressIndicator(Modifier.padding(8.dp).size(32.dp), strokeWidth = 3.dp)   // el comienzo no se puede parar: sin él no hay historia
+                        else if (busy) FilledIconButton({ StoryRunner.cancel(id) }) { Icon(Icons.Default.Stop, stringResource(R.string.stop)) }
+                        else FilledIconButton({ val t = free; free = ""; StoryRunner.act(ctx, id, t) }, enabled = free.isNotBlank()) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send)) }
+                    }
+                }
+            },
+        ) { pad ->
+            LazyColumn(Modifier.padding(pad).padding(horizontal = 14.dp), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val cov = rememberImage(story.cover.takeIf { it.isNotEmpty() }?.let { store.media(id, it) }, 1024)
+                        if (cov != null) Image(cov, null, Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { viewer = store.media(id, story.cover) }, contentScale = ContentScale.FillWidth)
+                        Text(story.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        val cd = ImageGen.isQueued("$id:cover") || StoryRunner.drafting["$id:cover"] == true
+                        TextButton({ if (cd) ImageGen.cancel("$id:cover") else if (!StoryRunner.cover(ctx, id)) needGroup = Catalog.GEN }) {
+                            if (cd) Icon(Icons.Default.Stop, null, Modifier.size(16.dp)) else Icon(Icons.Default.Brush, null, Modifier.size(16.dp))
+                            Text(stringResource(if (cd) R.string.stop else R.string.make_cover), Modifier.padding(start = 6.dp))
+                            if (cd) LiveTimer(Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+                items(story.turns.size) { i ->
+                    val t = story.turns[i]
+                    val key = "$id:t$i"
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (t.action.isNotBlank() && i > 0) Text("› ${t.action}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        Text(t.narration, style = MaterialTheme.typography.bodyLarge)
+                        val img = rememberImage(t.img.takeIf { it.isNotEmpty() }?.let { store.media(id, it) }, 1024)
+                        if (img != null) Image(img, null, Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { viewer = store.media(id, t.img) }, contentScale = ContentScale.FillWidth)
+                        val drawing = ImageGen.isQueued(key) || StoryRunner.drafting[key] == true
+                        if (img != null && t.imgMs > 0) GenTime(t.imgMs, Modifier, R.string.img_in)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            val playing = Speaker.playing == key; val prep = Speaker.preparing == key
+                            IconButton({
+                                val f = store.media(id, "t$i.wav")
+                                val segs = Speaker.segments(t.narration, story.chars, Voice.sid(story.narratorGender, story.voiceNarrator))
+                                if (!Speaker.speak(ctx, key, segs, story.lang, f) {
+                                        store.story(id)?.let { cur -> store.save(cur.copy(turns = cur.turns.mapIndexed { j, x -> if (j == i) x.copy(audio = f.name) else x })) }
+                                    }) needGroup = Catalog.TTS
+                            }, Modifier.size(36.dp)) {
+                                if (prep || playing) Box(contentAlignment = Alignment.Center) { if (prep) CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp); Icon(Icons.Default.Stop, stringResource(R.string.stop), Modifier.size(16.dp)) }
+                                else Icon(Icons.Default.VolumeUp, stringResource(R.string.listen), Modifier.size(20.dp))
+                            }
+                            IconButton({ if (drawing) ImageGen.cancel(key) else if (!StoryRunner.illustrate(ctx, id, i)) needGroup = Catalog.GEN }, Modifier.size(36.dp)) {
+                                if (drawing) Box(contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp); Icon(Icons.Default.Stop, stringResource(R.string.stop), Modifier.size(16.dp)) } else Icon(Icons.Default.Brush, stringResource(R.string.illustrate), Modifier.size(20.dp))
+                            }
+                            if (drawing) LiveTimer(Modifier.padding(start = 2.dp))
+                            GenTime(t.ms, Modifier.align(Alignment.CenterVertically).padding(start = 6.dp))
+                        }
+                    }
+                }
+                if (busy) item {
+                    val ph = StoryRunner.phase[id] ?: 0
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (!live.isNullOrBlank()) Text(live, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // estado separado del texto: qué está haciendo la IA ahora mismo, con su cronómetro
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)), shape = RoundedCornerShape(14.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(when (ph) { 1 -> R.string.st_ph1; 2 -> R.string.st_ph2; 3 -> R.string.st_ph3; 4 -> R.string.st_ph4; else -> R.string.st_ph0 }) + animatedDots(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(if (story.turns.isEmpty()) R.string.st_start_hint else R.string.st_stop_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                LiveTimer()
+                            }
+                        }
+                    }
+                }
+                item { Spacer(Modifier.height(8.dp)) }
+            }
+        }
+        NoticeHost(notice)
+    }
+    if (showChars) AlertDialog(
+        onDismissRequest = { showChars = false },
+        title = { Text(stringResource(R.string.characters)) },
+        text = {
+            Column(Modifier.hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                story.chars.forEachIndexed { i, c ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val pd = ImageGen.isQueued("$id:c$i")
+                        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                            Avatar(c.img.takeIf { it.isNotEmpty() }?.let { store.media(id, it) }, 64.dp, Modifier.clickable(enabled = !pd) {
+                                if (c.img.isNotEmpty()) { viewerRegen = { if (!StoryRunner.portrait(ctx, id, i, reseed = true)) needGroup = Catalog.GEN }; viewer = store.media(id, c.img) }
+                                else if (!StoryRunner.portrait(ctx, id, i)) needGroup = Catalog.GEN
+                            })
+                            if (pd) Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(Modifier.fillMaxSize().padding(2.dp), strokeWidth = 2.dp, color = Color.White)
+                                LiveTimer()
+                            }
+                        }
+                        Column(Modifier.weight(1f)) { Text(c.name, fontWeight = FontWeight.SemiBold); Text(c.look.ifBlank { c.desc }, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
+                Text(stringResource(R.string.tap_portrait), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton({ showChars = false }) { Text(stringResource(R.string.close)) } },
+    )
+    viewer?.let { ImageViewer(it, viewerRegen) { viewer = null; viewerRegen = null } }
+    if (exportDlg) ExportDialog(id, true) { exportDlg = false }
+    needGroup?.let { g -> NeedModelDialog(g, { needGroup = null }, { needGroup = null; nav.push(Screen.Models) }) { needGroup = null } }
+}

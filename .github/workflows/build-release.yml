@@ -1,0 +1,80 @@
+name: Build release APK
+# Run manually: GitHub → Actions → "Build release APK" → Run workflow.
+# Builds the APK and AAB signed with the keystore stored in the repository secrets and publishes them as a Release
+# with fixed file names (Storia.apk / Storia.aab).
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version (empty = the one in version.properties, e.g. 1.0.0)'
+        required: false
+        type: string
+      notes:
+        description: 'Release notes (optional)'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Version
+        id: ver
+        run: |
+          V="${{ inputs.version_name }}"
+          if [ -z "$V" ]; then V=$(grep -oP '^versionName=\K.*' version.properties | tr -d '\r '); fi
+          if [ -z "$V" ]; then echo "::error::No version: fill in version.properties or the workflow input"; exit 1; fi
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "Version: $V"
+      - name: Decode keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+      - name: gradlew permissions
+        run: chmod +x gradlew
+      - name: Build signed release APK
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease -PversionName=${{ steps.ver.outputs.name }} --no-daemon
+      - name: Build release AAB (Google Play)
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew bundleRelease -PversionName=${{ steps.ver.outputs.name }} --no-daemon
+      - name: Prepare APK and AAB (fixed names)
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$APK" Storia.apk
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -n 1)
+          cp "$AAB" Storia.aab
+          ls -lh Storia.apk Storia.aab
+      - name: Create the Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: Storia ${{ steps.ver.outputs.name }}
+          body: ${{ inputs.notes }}
+          prerelease: ${{ inputs.prerelease }}
+          generate_release_notes: ${{ inputs.notes == '' }}
+          files: |
+            Storia.apk
+            Storia.aab

@@ -1,0 +1,51 @@
+# Storia by DSK
+
+**Chatea con personajes de IA y juega historias interactivas ilustradas — todo funciona en tu móvil Android.**
+
+[English](README.md)
+
+## Capturas
+<p align="center">
+<img src="docs/screenshots/01.jpg" width="23%" />
+<img src="docs/screenshots/02.jpg" width="23%" />
+<img src="docs/screenshots/03.jpg" width="23%" />
+<img src="docs/screenshots/04.jpg" width="23%" />
+</p>
+
+## Funciones
+- **Chat** con personajes que creas tú (o inventa la IA): respuestas en streaming, memoria con resúmenes automáticos, voz propia y "ilustrar este mensaje" para dibujar la escena. Busca, ordena, renombra y exporta cada chat.
+- **Historias interactivas**: la IA narra, ofrece opciones y también puedes escribir tu propia acción. Turnos estructurados (JSON con gramática), mundo y personajes a partir de una idea, deshacer, resumen automático para que no olvide nada, ilustración opcional de cada turno, portada y retratos. Estado en tiempo real mientras piensa.
+- **Voces**: texto a voz bajo demanda (Supertonic 3, 31 idiomas, 10 voces). El género de la voz coincide con el del personaje; en las historias cada personaje lee sus diálogos con su voz.
+- **Imágenes**: SDXS en un solo paso de difusión (unos 8 s por imagen en un móvil de gama alta). **Mejorar caras** (GFPGAN) desde el visor a pantalla completa, con deslizador antes/después y zoom; si te quedas con la mejora, se actualiza en todos los sitios donde aparece la imagen.
+- **Exportar**: libro en PDF (portada generada, personajes, imágenes y capítulos), chats e historias en texto, y un ZIP completo con audios, PDF, imágenes y textos. Guarda imágenes en la galería del móvil.
+- Galería con búsqueda, orden y renombrado; visor a pantalla completa con zoom.
+- Español / inglés, tema claro / oscuro / OLED, modo vertical, cronómetros en todo lo que hace la IA, botones de parar y trabajos en segundo plano con notificación.
+
+## Privacidad y contenido de IA
+Toda la inferencia ocurre **en el dispositivo**: tus chats, historias, imágenes y voces nunca se suben. La app solo usa internet para descargar modelos de IA (bajo demanda, verificados con SHA-256, solo con Wi-Fi por defecto). Sin anuncios, analítica ni telemetría.
+El modelo de lenguaje por defecto es **sin censura** (Qwen3 abliterado): no rechaza peticiones, así que eres responsable de lo que creas. Se bloquean las peticiones que implican a menores en contextos sexuales. Consulta [NOTICE](NOTICE) para las licencias y restricciones de uso de cada modelo.
+
+## Modelos de IA
+Los modelos **no** están en el APK ni en el repositorio. El catálogo son datos (`app/src/main/assets/models.json`, URL fijadas + SHA-256); los ficheros vienen de su origen y de la [release `models-v1`](https://github.com/dskmusic/storia/releases/tag/models-v1) del repositorio.
+
+| Uso | Modelo | Tamaño |
+|---|---|---|
+| Texto (por defecto, rápido) | Qwen3 4B Instruct 2507, Q4_0 | 2,4 GB |
+| Texto (calidad) | Qwen3 4B Instruct 2507, Q4_K_M | 2,5 GB |
+| Voz | Supertonic 3 (int8) | 145 MB |
+| Imágenes | SDXS 512 (fp16) | ~1,3 GB |
+| Caras | SCRFD + ArcFace + GFPGAN (+ inswapper, no comercial) | ~1,1 GB |
+
+Requisitos: Android 8+ (arm64) y se recomiendan **8 GB de RAM o más**. Velocidad de referencia en un Xiaomi 14T Pro: unos 15 tokens/s escribiendo y 30 tokens/s leyendo el prompt.
+
+## Compilar
+Abre la carpeta en Android Studio y pulsa ▶, o ejecuta `./gradlew assembleDebug`. Solo se compila `arm64-v8a`. El motor de lenguaje es llama.cpp (librerías precompiladas) con una pequeña capa JNI en `app/src/main/cpp`; voz, imágenes y caras corren sobre ONNX Runtime.
+
+## Release
+GitHub → Actions → **Build release APK** genera el APK y el AAB firmados (secretos `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+
+## Arquitectura
+Kotlin + Jetpack Compose (Material 3). `ui` pantallas · `llm` motor, runners de chat e historias, memoria · `tts` voz · `ai` imágenes, caras y gestión de modelos · `data` persistencia JSON · `export` PDF / ZIP / texto.
+
+## Licencia
+Apache 2.0 — ver [LICENSE](LICENSE) y [NOTICE](NOTICE). Hecho con ❤️ por [DSK](https://www.dskmusic.com/dsk_dev_redirect.php) · dskmusicapps@gmail.com

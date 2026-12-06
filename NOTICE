@@ -1,0 +1,34 @@
+Storia by DSK
+Copyright 2026 DSK
+Este producto incluye software desarrollado por DSK.
+Web del autor: https://www.dskmusic.com/dsk_dev_redirect.php
+Si redistribuyes Storia o una obra derivada (el código, una aplicación compilada o un fork), debes conservar este
+archivo NOTICE y mencionar al autor original ("Storia by DSK") con un enlace a la web de arriba, por ejemplo en la
+documentación, en la pantalla "Acerca de" o en Ajustes de tu aplicación (según el apartado 4(d) de la Licencia
+Apache 2.0).
+If you redistribute Storia or a derivative work (source code, compiled app or fork), you must keep this NOTICE
+file and credit the original author ("Storia by DSK") with a link to the website above, for example in the
+documentation, in an "About" screen or in your app's Settings (per section 4(d) of the Apache License 2.0).
+
+Libraries: AndroidX, Jetpack Compose, kotlinx.coroutines and kotlinx.serialization (Apache 2.0).
+llama.cpp / ggml (MIT, Copyright (c) the ggml authors) runs the language model on the CPU; prebuilt arm64 libraries (release b13019) are bundled in the app.
+ONNX Runtime (MIT, Copyright (c) Microsoft Corporation) runs the voice, image and face models on device.
+sherpa-onnx (k2-fsa, Apache-2.0) runs the text-to-speech engine (static-link AAR v2.0.3).
+CLIP tokenizer vocabulary (vocab.json, merges.txt; OpenAI CLIP, MIT) and GPT-2 vocabulary files (OpenAI, modified MIT) are bundled in the app (assets/clip, assets/gpt2).
+
+AI models (NOT included in the app or in the repository; downloaded on demand by the user's device):
+- Qwen3-4B-Instruct-2507 (Qwen Team, Alibaba Cloud) - Apache-2.0. The default model is the "abliterated" (uncensored) variant by huihui-ai, in GGUF format (quantization by mradermacher), re-quantized to Q4_0 by the author of Storia with llama.cpp (a derived file, not byte-identical).
+- Supertonic 3 (Supertone Inc.) text-to-speech, 31 languages, 10 voices - model under OpenRAIL-M, code under MIT. int8 ONNX files unmodified.
+- SDXS-512-DreamShaper (IDKiro/sdxs-512-dreamshaper; ONNX exports by kishanhk and blinkfy) - CreativeML OpenRAIL++ (text encoder derived from CLIP / Stable Diffusion 1.5: CreativeML OpenRAIL-M).
+- Stable Diffusion VAE encoder and full VAE decoder (ONNX, TheyCallMeHex/LCM-Dreamshaper-V7-ONNX) - CreativeML OpenRAIL-M / MIT.
+- Face improvement and portraits: SCRFD det_10g (face detector), ArcFace w600k_r50 (identity) and inswapper_128 (swapper), all from InsightFace (deepinsight/insightface) - licensed for NON-COMMERCIAL RESEARCH USE ONLY. Storia is a free, non-commercial, open-source project; these files must not be included in a commercial or store build. emap.bin is a 512x512 float32 matrix extracted from inswapper_128.onnx (a derived file, not byte-identical).
+- GFPGAN v1.4 (TencentARC/GFPGAN) - Apache-2.0. ONNX file exported from the official PyTorch weights by the author (a derived file, not byte-identical).
+- MagicPrompt-Stable-Diffusion (Gustavosta) - MIT, based on GPT-2 (OpenAI, modified MIT). int8 ONNX export of the official weights made by the author (a derived file, not byte-identical).
+
+Use restrictions: the CreativeML OpenRAIL-M and OpenRAIL++ licenses (and OpenRAIL-M for Supertonic) forbid, among other uses,
+generating illegal content, harassing or deceiving people, exploiting or harming minors, producing disinformation, or
+sexual content depicting real people without consent. These restrictions are passed on to the users of Storia.
+The default language model is uncensored: it does not refuse requests. You are responsible for what you generate and share.
+Storia blocks requests that involve minors in sexual contexts, but no filter is perfect. Do not use it to impersonate or deceive anyone.
+Copies of the models are mirrored in the GitHub Releases "models-v1" of dskmusic/storia and dskmusic/imagenai (fixed URLs, SHA-256 verified)
+and, except for the derived files noted above, are byte-identical to the originals.

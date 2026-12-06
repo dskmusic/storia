@@ -1,0 +1,43 @@
+package com.dskmusic.storia.llm
+
+import android.app.ActivityManager
+import android.content.Context
+import com.dskmusic.storia.StoriaApp
+import com.dskmusic.storia.ai.Diffusion
+import com.dskmusic.storia.ai.FaceSwap
+import com.dskmusic.storia.ai.Ort
+import com.dskmusic.storia.tts.Voice
+import kotlinx.coroutines.sync.Mutex
+
+/**
+ * Gestor único de "modelo residente": un trabajo pesado cada vez ([lock]) y, con menos de 10 GB de RAM (o sin "mantener modelos"),
+ * el resto de modelos grandes se descarga antes de cargar el siguiente.
+ */
+object Resident {
+    enum class Kind { LLM, DIFF, FACE, TTS }
+
+    /** Solo un trabajo de IA a la vez: texto, imagen o voz. */
+    val lock = Mutex()
+
+    fun totalRamGb(ctx: Context): Float {
+        val mi = ActivityManager.MemoryInfo()
+        ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(mi)
+        return mi.totalMem / (1024f * 1024f * 1024f)
+    }
+
+    private fun keepAll(ctx: Context) = StoriaApp.prefs.keepModels && totalRamGb(ctx) >= 10f
+
+    /** Prepara la memoria para usar [kind]: descarga los demás si hace falta. Llamar con [lock] tomado. */
+    fun prepare(ctx: Context, kind: Kind) {
+        if (keepAll(ctx)) return
+        if (kind != Kind.LLM) Llm.free()
+        if (kind != Kind.DIFF) Diffusion.release()
+        if (kind != Kind.FACE) FaceSwap.release()
+        if (kind != Kind.TTS) Voice.release()
+    }
+
+    fun releaseAll() {
+        Llm.free(); Diffusion.release(); FaceSwap.release(); Voice.release()
+        if (!Ort.busy && !Ort.pinned) Ort.releaseAll()
+    }
+}

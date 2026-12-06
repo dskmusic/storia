@@ -1,0 +1,63 @@
+package com.dskmusic.storia.llm
+
+import android.content.Context
+import com.dskmusic.storia.StoriaApp
+import com.dskmusic.storia.ai.Catalog
+
+/** Receptor de texto del JNI: devuelve false para parar la generación. */
+fun interface Sink { fun onText(b: ByteArray): Boolean }
+
+/** llama.cpp por JNI: un solo modelo y contexto en memoria, con reutilización del KV-cache del prefijo común entre llamadas. */
+object Llm {
+    const val N_CTX = 4096
+    private const val THREADS = 6   // medido en el 14T Pro: 6 hilos > 4 hilos (10,2 vs 7,6 tok/s)
+
+    init { System.loadLibrary("storiallm") }
+
+    private external fun nativeLoad(path: String, nCtx: Int, nThreads: Int, libDir: String): String
+    private external fun nativeFree()
+    private external fun nativeCancel()
+    private external fun nativeResetCache()
+    private external fun nativeCount(text: ByteArray): Int
+    private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, cb: Sink): ByteArray?
+
+    @Volatile private var loaded: String? = null
+    val isLoaded get() = loaded != null
+
+    /** Carga el modelo elegido si no lo está ya. Devuelve null si todo va bien o el motivo del fallo. */
+    @Synchronized fun ensure(ctx: Context): String? {
+        val mm = StoriaApp.models
+        val def = mm.selected(Catalog.LLM)?.takeIf { mm.isReady(it.id) } ?: return "model"
+        if (loaded == def.id) return null
+        val t0 = System.nanoTime()
+        val err = nativeLoad(mm.path(def, 0), N_CTX, THREADS, ctx.applicationInfo.nativeLibraryDir)
+        android.util.Log.i("Storia", "llm load ${def.id}: '$err' in ${(System.nanoTime() - t0) / 1_000_000} ms")
+        if (err.isNotEmpty()) { loaded = null; return err }
+        loaded = def.id
+        return null
+    }
+
+    fun free() { if (loaded != null) { nativeFree(); loaded = null } }
+    fun cancel() = nativeCancel()
+    fun resetCache() = nativeResetCache()
+    fun count(text: String): Int = if (loaded == null) text.length / 3 else nativeCount(text.toByteArray())
+
+    /**
+     * Genera a partir de [prompt] (ya con la plantilla ChatML). [grammar] GBNF opcional (raíz "root"). [onText] recibe cada trozo de texto y devuelve false para parar.
+     * Devuelve el texto completo (o null si falló). Bloquea: llamar desde un hilo de fondo.
+     */
+    fun generate(prompt: String, grammar: String?, maxTokens: Int, temp: Float = 0.75f, topP: Float = 0.9f, repeat: Float = 1.08f, seed: Int = (System.nanoTime() and 0x7FFFFFFF).toInt(), onText: (String) -> Boolean = { true }): String? {
+        val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed) { b -> onText(String(b, Charsets.UTF_8)) }
+        return out?.let { String(it, Charsets.UTF_8) }
+    }
+}
+
+/** Plantilla ChatML (Qwen3 Instruct-2507: sin modo "thinking"). */
+object ChatML {
+    class M(val role: String, val text: String)
+
+    fun build(msgs: List<M>): String = buildString {
+        for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")
+        append("<|im_start|>assistant\n")
+    }
+}

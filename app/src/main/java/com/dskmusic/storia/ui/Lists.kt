@@ -1,0 +1,230 @@
+package com.dskmusic.storia.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.dskmusic.storia.Nav
+import com.dskmusic.storia.R
+import com.dskmusic.storia.Screen
+import com.dskmusic.storia.StoriaApp
+import java.text.DateFormat
+import java.text.Normalizer
+import java.util.Date
+
+/** Texto en minúsculas y sin tildes, para buscar sin fijarse en ellas; la búsqueda por contenido se guarda en caché por elemento. */
+object SearchIndex {
+    private val cache = HashMap<String, Pair<Long, String>>()
+    private val marks = Regex("\\p{Mn}+")
+    fun norm(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD).replace(marks, "").lowercase()
+    fun get(id: String, stamp: Long, build: () -> String): String {
+        cache[id]?.let { if (it.first == stamp) return it.second }
+        return norm(build()).also { cache[id] = stamp to it }
+    }
+}
+
+/** Buscador (filtra mientras se escribe) y menú de orden. */
+@Composable
+fun ListToolbar(query: String, onQuery: (String) -> Unit, sort: Int, onSort: (Int) -> Unit, labels: List<Int>) {
+    var menu by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            query, onQuery, Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(24.dp),
+            placeholder = { Text(stringResource(R.string.search)) },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            trailingIcon = { if (query.isNotEmpty()) IconButton({ onQuery("") }) { Icon(Icons.Default.Close, stringResource(R.string.clear)) } },
+        )
+        Box {
+            IconButton({ menu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.sort_by)) }
+            DropdownMenu(menu, { menu = false }) {
+                labels.forEachIndexed { i, l ->
+                    DropdownMenuItem(
+                        { Text(stringResource(l)) }, { onSort(i); menu = false },
+                        leadingIcon = { if (i == sort) Icon(Icons.Default.Check, null) else Spacer(Modifier.size(24.dp)) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RenameDialog(initial: String, onDismiss: () -> Unit, onOk: (String) -> Unit) {
+    var t by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rename)) },
+        text = { OutlinedTextField(t, { t = it.take(80) }, singleLine = true) },
+        confirmButton = { Button({ onOk(t.trim()) }, enabled = t.isNotBlank()) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Menú ⋮ de cada elemento de la lista. */
+@Composable
+fun ItemMenu(onRename: () -> Unit, onDelete: () -> Unit, onExport: (() -> Unit)? = null, exportLabel: Int = R.string.export_title) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) { Icon(Icons.Default.MoreVert, null) }
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem({ Text(stringResource(R.string.rename)) }, { open = false; onRename() })
+            if (onExport != null) DropdownMenuItem({ Text(stringResource(exportLabel)) }, { open = false; onExport() })
+            DropdownMenuItem({ Text(stringResource(R.string.delete)) }, { open = false; onDelete() })
+        }
+    }
+}
+
+/** Un trocito del texto alrededor de la primera coincidencia (para ver por qué ha salido en la búsqueda). */
+private fun snippet(text: String, q: String): String {
+    val i = SearchIndex.norm(text).indexOf(q)
+    if (i < 0) return ""
+    val a = maxOf(0, i - 25)
+    return (if (a > 0) "…" else "") + text.substring(a, minOf(text.length, i + q.length + 60)).replace('\n', ' ')
+}
+
+private val sortLabels = listOf(R.string.sort_recent, R.string.sort_oldest, R.string.sort_name, R.string.sort_longest)
+
+@Composable
+fun ChatsScreen(nav: Nav) {
+    val store = StoriaApp.store
+    var pick by remember { mutableStateOf(false) }
+    var del by remember { mutableStateOf<String?>(null) }
+    var ren by remember { mutableStateOf<String?>(null) }
+    var exp by remember { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableIntStateOf(0) }
+    val q = SearchIndex.norm(query.trim())
+    val all = store.chats.toList()
+    val chars = store.characters.toList()
+    val items = remember(q, sort, all, chars) {
+        fun name(c: com.dskmusic.storia.data.Chat) = c.title.ifBlank { store.character(c.charId)?.name.orEmpty() }
+        all.filter { c ->
+            q.isEmpty() || SearchIndex.get(c.id, c.updated) { name(c) + "\n" + (store.character(c.charId)?.name.orEmpty()) + "\n" + c.msgs.joinToString("\n") { it.text } }.contains(q)
+        }.let { l ->
+            when (sort) {
+                1 -> l.sortedBy { it.created }
+                2 -> l.sortedBy { SearchIndex.norm(name(it)) }
+                3 -> l.sortedByDescending { it.msgs.size }
+                else -> l.sortedByDescending { it.updated }
+            }
+        }
+    }
+    Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
+        Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button({ if (store.characters.isEmpty()) nav.push(Screen.Characters) else pick = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_chat)) }
+            if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, sortLabels)
+            if (store.characters.isEmpty()) Text(stringResource(R.string.chats_need_char), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else if (all.isEmpty()) Text(stringResource(R.string.chats_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else if (items.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items, key = { it.id }) { ch ->
+                    val c = store.character(ch.charId)
+                    val title = ch.title.ifBlank { c?.name.orEmpty() }
+                    val hit = if (q.isNotEmpty()) ch.msgs.firstOrNull { SearchIndex.norm(it.text).contains(q) }?.let { snippet(it.text, q) }.orEmpty() else ""
+                    Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.Chat(ch.id)) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                        Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Avatar(c?.let { store.media(it.id, "portrait.jpg") }?.takeIf { c.portrait }, 48.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (c != null && c.name != title) Text(c.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                                Text(hit.ifEmpty { ch.msgs.lastOrNull()?.text.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ch.updated)) + " · " + stringResource(R.string.n_msgs, ch.msgs.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            ItemMenu({ ren = ch.id }, { del = ch.id }, { exp = ch.id })
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (pick) AlertDialog(
+        onDismissRequest = { pick = false },
+        title = { Text(stringResource(R.string.pick_char)) },
+        text = {
+            Column(Modifier.hintedScroll()) {
+                store.characters.toList().forEach { c ->
+                    Row(Modifier.fillMaxWidth().clickable { pick = false; nav.push(Screen.Chat(startChat(c))) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Avatar(store.media(c.id, "portrait.jpg").takeIf { c.portrait }, 40.dp); Text(c.name)
+                    }
+                }
+            }
+        },
+        confirmButton = {}, dismissButton = { TextButton({ pick = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    ren?.let { id -> store.chat(id)?.let { ch -> RenameDialog(ch.title.ifBlank { store.character(ch.charId)?.name.orEmpty() }, { ren = null }) { t -> store.save(ch.copy(title = t)); ren = null } } }
+    exp?.let { id -> ExportDialog(id, false) { exp = null } }
+    del?.let { id -> ConfirmDialog(R.string.delete_chat_title, stringResource(R.string.delete_chat_body), R.string.delete, { del = null }) { store.deleteChat(id); del = null } }
+}
+
+@Composable
+fun StoriesScreen(nav: Nav) {
+    val store = StoriaApp.store
+    var del by remember { mutableStateOf<String?>(null) }
+    var ren by remember { mutableStateOf<String?>(null) }
+    var exp by remember { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableIntStateOf(0) }
+    val q = SearchIndex.norm(query.trim())
+    val all = store.stories.toList()
+    val items = remember(q, sort, all) {
+        all.filter { s ->
+            q.isEmpty() || SearchIndex.get(s.id, s.updated) {
+                s.title + "\n" + s.idea + "\n" + s.setting + "\n" + s.chars.joinToString("\n") { it.name } + "\n" + s.turns.joinToString("\n") { it.action + "\n" + it.narration }
+            }.contains(q)
+        }.let { l ->
+            when (sort) {
+                1 -> l.sortedBy { it.created }
+                2 -> l.sortedBy { SearchIndex.norm(it.title) }
+                3 -> l.sortedByDescending { it.turns.size }
+                else -> l.sortedByDescending { it.updated }
+            }
+        }
+    }
+    Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
+        Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button({ nav.push(Screen.StoryNew) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_story)) }
+            if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, sortLabels)
+            if (all.isEmpty()) Text(stringResource(R.string.stories_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else if (items.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items, key = { it.id }) { s ->
+                    val hit = if (q.isNotEmpty() && !SearchIndex.norm(s.title).contains(q))
+                        s.turns.firstNotNullOfOrNull { t -> snippet(t.narration, q).ifEmpty { snippet(t.action, q) }.ifEmpty { null } }.orEmpty() else ""
+                    Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.Play(s.id)) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                        Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val img = rememberImage(s.cover.takeIf { it.isNotEmpty() }?.let { store.media(s.id, it) }, 256)
+                            if (img != null) Image(img, null, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop) else Avatar(null, 64.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text(s.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(hit.ifEmpty { s.setting }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(s.updated)) + " · " + stringResource(R.string.n_turns, s.turns.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            ItemMenu({ ren = s.id }, { del = s.id }, { exp = s.id })
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ren?.let { id -> store.story(id)?.let { s -> RenameDialog(s.title, { ren = null }) { t -> store.save(s.copy(title = t)); ren = null } } }
+    exp?.let { id -> ExportDialog(id, true) { exp = null } }
+    del?.let { id -> ConfirmDialog(R.string.delete_story_title, stringResource(R.string.delete_story_body), R.string.delete, { del = null }) { store.deleteStory(id); del = null } }
+}

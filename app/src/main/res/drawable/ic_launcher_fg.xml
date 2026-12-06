@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Libro abierto del que sale un destello de IA y se deshace en píxeles (misma paleta que ImagenAI, adaptado a historias). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- página izquierda -->
+    <path android:fillColor="#FF8E5CFF" android:pathData="M54,86Q38,76 18,80L18,52Q38,48 54,58z" />
+    <!-- página derecha -->
+    <path android:fillColor="#FF18E0FF" android:pathData="M54,86Q70,76 90,80L90,52Q70,48 54,58z" />
+    <!-- líneas de texto -->
+    <path android:fillColor="#99FFFFFF" android:pathData="M26,58Q38,56 48,62L48,64Q38,59 26,61zM26,66Q38,64 48,70L48,72Q38,67 26,69zM60,62Q70,56 82,58L82,61Q70,59 60,64zM60,70Q70,64 82,66L82,69Q70,67 60,72z" />
+    <!-- lomo -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M53,58L55,58L55,86L53,86z" />
+    <!-- destello que sale del libro -->
+    <path android:fillColor="#FFFF4D9D" android:pathData="M54,16Q56,36 74,40Q56,44 54,60Q52,44 34,40Q52,36 54,16z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,29Q55,38 63,40Q55,42 54,51Q53,42 45,40Q53,38 54,29z" />
+    <!-- píxeles que se desprenden -->
+    <path android:fillColor="#FF18E0FF" android:pathData="M78,22h6v6h-6zM88,32h4v4h-4zM90,20h3v3h-3z" />
+    <path android:fillColor="#FF8E5CFF" android:pathData="M22,24h6v6h-6zM16,36h4v4h-4zM30,18h3v3h-3z" />
+    <path android:fillColor="#FFFF4D9D" android:pathData="M72,12h4v4h-4zM34,10h3v3h-3z" />
+</vector>

@@ -37,15 +37,15 @@ private const val BENCH_ES = "Escribe un relato largo y detallado sobre un farer
 private const val BENCH_IMG = "a lighthouse on a rocky coast at sunset, dramatic clouds, detailed painting"
 private const val BENCH_VOICE = "The old lighthouse keeper walked slowly along the beach, looking for anything the storm had left behind."
 
-/** Clasificación solo por velocidad: 3 = rápido, 2 = aceptable, 1 = lento. */
+/** Estrellas (1-5) solo por velocidad. Texto: tok/s de escritura (umbrales ajustados con 10 modelos medidos en un 14T Pro: 14-37 tok/s). Imagen y voz: tiempos estimados, aún sin datos reales. */
 private fun stars(kind: String, r: Run): Int = when (kind) {
-    "text" -> if (r.writeTps >= 14f) 3 else if (r.writeTps >= 7f) 2 else 1
-    "image" -> if (r.totalMs <= 12_000) 3 else if (r.totalMs <= 30_000) 2 else 1
-    else -> if (r.totalMs <= 3_000) 3 else if (r.totalMs <= 8_000) 2 else 1
+    "text" -> r.writeTps.let { if (it >= 30f) 5 else if (it >= 24f) 4 else if (it >= 16f) 3 else if (it >= 12f) 2 else 1 }
+    "image" -> r.totalMs.let { if (it <= 6_000) 5 else if (it <= 10_000) 4 else if (it <= 16_000) 3 else if (it <= 30_000) 2 else 1 }
+    else -> r.totalMs.let { if (it <= 1_500) 5 else if (it <= 3_000) 4 else if (it <= 5_000) 3 else if (it <= 8_000) 2 else 1 }
 }
 
 @Composable private fun Stars(n: Int) = Row {
-    repeat(3) { Icon(if (it < n) Icons.Default.Star else Icons.Default.StarBorder, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) }
+    repeat(5) { Icon(if (it < n) Icons.Default.Star else Icons.Default.StarBorder, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) }
 }
 
 private fun f1(x: Float) = "%.1f".format(x)
@@ -158,7 +158,7 @@ fun PerfScreen(nav: Nav) {
                 else if (status.isNotEmpty()) Text(status)
                 summary(kind, model)?.let { r ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Stars(stars(kind, r)); Text(stringResource(when (stars(kind, r)) { 3 -> R.string.perf_fast; 2 -> R.string.perf_ok; else -> R.string.perf_slow }), style = MaterialTheme.typography.titleSmall)
+                        Stars(stars(kind, r)); Text(stringResource(when (stars(kind, r)) { 4, 5 -> R.string.perf_fast; 2, 3 -> R.string.perf_ok; else -> R.string.perf_slow }), style = MaterialTheme.typography.titleSmall)
                     }
                     when (kind) {
                         "text" -> Text(stringResource(R.string.perf_text_res, f1(r.readTps), f1(r.writeTps), f1(r.totalMs / 1000f)))

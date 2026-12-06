@@ -83,7 +83,7 @@
     <string name="n_turns">%1$d turnos</string>
     <string name="story_genre">Género</string>
     <string name="story_idea">Premisa</string>
-    <string name="story_idea_hint">Quién eres, dónde y qué quieres. O pulsa el dado.</string>
+    <string name="story_idea_hint">Ej.: Un farero encuentra una puerta que ayer no estaba allí…</string>
     <string name="random_idea">Premisa aleatoria</string>
     <string name="narrator_voice">Voz del narrador</string>
     <string name="start_story">Crear mundo y empezar</string>

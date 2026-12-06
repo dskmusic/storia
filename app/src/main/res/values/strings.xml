@@ -83,7 +83,7 @@
     <string name="n_turns">%1$d turns</string>
     <string name="story_genre">Genre</string>
     <string name="story_idea">Premise</string>
-    <string name="story_idea_hint">Who you are, where and what you want. Or press the dice.</string>
+    <string name="story_idea_hint">E.g. A lighthouse keeper finds a door that wasn\'t there yesterday…</string>
     <string name="random_idea">Random premise</string>
     <string name="narrator_voice">Narrator voice</string>
     <string name="start_story">Create world and start</string>

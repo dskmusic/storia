@@ -37,10 +37,10 @@ private const val BENCH_ES = "Escribe un relato largo y detallado sobre un farer
 private const val BENCH_IMG = "a lighthouse on a rocky coast at sunset, dramatic clouds, detailed painting"
 private const val BENCH_VOICE = "The old lighthouse keeper walked slowly along the beach, looking for anything the storm had left behind."
 
-/** Estrellas (1-5) solo por velocidad. Texto: tok/s de escritura (umbrales ajustados con 10 modelos medidos en un 14T Pro: 14-37 tok/s). Imagen y voz: tiempos estimados, aún sin datos reales. */
+/** Estrellas (1-5) solo por velocidad. Texto: tok/s de escritura (umbrales ajustados con 10 modelos medidos en un 14T Pro: 14-37 tok/s). Imagen: medido con 3 modelos SDXS en ahorro de batería (15-26 s), umbrales algo generosos. Voz: estimado, sin datos. */
 private fun stars(kind: String, r: Run): Int = when (kind) {
     "text" -> r.writeTps.let { if (it >= 30f) 5 else if (it >= 24f) 4 else if (it >= 16f) 3 else if (it >= 12f) 2 else 1 }
-    "image" -> r.totalMs.let { if (it <= 6_000) 5 else if (it <= 10_000) 4 else if (it <= 16_000) 3 else if (it <= 30_000) 2 else 1 }
+    "image" -> r.totalMs.let { if (it <= 8_000) 5 else if (it <= 12_000) 4 else if (it <= 18_000) 3 else if (it <= 25_000) 2 else 1 }
     else -> r.totalMs.let { if (it <= 1_500) 5 else if (it <= 3_000) 4 else if (it <= 5_000) 3 else if (it <= 8_000) 2 else 1 }
 }
 

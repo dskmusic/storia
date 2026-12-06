@@ -315,4 +315,5 @@
     <string name="mat_s_state">Estado interno actual</string>
     <string name="mat_s_options">Opciones ofrecidas en cada turno</string>
     <string name="mat_s_images">Prompts de las imágenes</string>
+    <string name="log_idea_done">Premisa lista.</string>
 </resources>

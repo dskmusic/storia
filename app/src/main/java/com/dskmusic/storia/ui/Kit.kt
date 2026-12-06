@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,10 +144,12 @@ fun ConsoleCard(p: com.dskmusic.storia.llm.Progress, title: Int = R.string.conso
     LaunchedEffect(Unit) { while (true) { delay(500); now = System.currentTimeMillis() } }
     val s = (now - p.start) / 1000
     val shape = RoundedCornerShape(12.dp)
-    val green = Color(0xFF7CFFB2); val dim = Color(0xFF6FA88A)
+    val accent = MaterialTheme.colorScheme.primary
+    val base = Color(0xFF080B10)
+    val green = accent; val dim = accent.copy(alpha = 0.62f)
     val mono = androidx.compose.ui.text.font.FontFamily.Monospace
-    Column(Modifier.fillMaxWidth().clip(shape).background(Color(0xFF0A0E14)).border(1.dp, Color(0xFF1F2A37), shape)) {
-        Row(Modifier.fillMaxWidth().background(Color(0xFF141B25)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(accent.copy(alpha = 0.07f).compositeOver(base)).border(1.dp, accent.copy(alpha = 0.40f), shape)) {
+        Row(Modifier.fillMaxWidth().background(accent.copy(alpha = 0.18f).compositeOver(base)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(Color(0xFFFF5F56), Color(0xFFFFBD2E), Color(0xFF27C93F)).forEach { Box(Modifier.size(9.dp).background(it, androidx.compose.foundation.shape.CircleShape)) }
             Text("  storia ~ " + stringResource(title) + animatedDots(), style = MaterialTheme.typography.labelLarge, fontFamily = mono, color = green)
         }

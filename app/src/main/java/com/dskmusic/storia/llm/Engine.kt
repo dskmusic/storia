@@ -191,13 +191,16 @@ object Engine {
 
     private fun JsonObject.str(k: String) = this[k]?.let { (it as? JsonPrimitive)?.contentOrNull } ?: ""
 
-    suspend fun randomIdea(ctx: Context, genre: String, lang: String): String = session(ctx) {
-        gen(
+    suspend fun randomIdea(ctx: Context, genre: String, lang: String, p: Progress? = null): String = session(ctx) {
+        p?.add(ctx.getString(R.string.log_thinking))
+        val r = gen(
             listOf(
                 sys("You invent premises for interactive stories. Write ONE original, intriguing premise of 2 sentences in ${Lang.name(lang)}: who the protagonist is, where they are and what they must achieve. ${safety()} Output only the premise."),
                 usr("Genre: ${genre.ifBlank { "any" }}. Random seed: ${System.nanoTime() % 10000}"),
             ), null, 140, 0.95f,
         ).trim()
+        p?.add(ctx.getString(R.string.log_idea_done))
+        r
     }
 
     suspend fun world(ctx: Context, idea: String, genre: String, lang: String, p: Progress? = null): Story = session(ctx) {

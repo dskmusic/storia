@@ -32,6 +32,7 @@ import com.dskmusic.storia.ai.ImgReq
 import com.dskmusic.storia.data.Character
 import com.dskmusic.storia.data.Chat
 import com.dskmusic.storia.data.Msg
+import com.dskmusic.storia.llm.Creator
 import com.dskmusic.storia.llm.Engine
 import com.dskmusic.storia.llm.Lang
 import com.dskmusic.storia.tts.Speaker
@@ -52,16 +53,16 @@ fun CharactersScreen(nav: Nav) {
     val notice = rememberNotice()
     val scope = rememberCoroutineScope()
     var aiDlg by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
+    val busy = Creator.charBusy
     var needModel by remember { mutableStateOf(false) }
     var idea by remember { mutableStateOf("") }
-    var prog by remember { mutableStateOf<com.dskmusic.storia.llm.Progress?>(null) }
+    val prog = Creator.charProg
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var sort by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     var ren by remember { mutableStateOf<String?>(null) }
     var del by remember { mutableStateOf<String?>(null) }
-    val alive = remember { booleanArrayOf(true) }
-    DisposableEffect(Unit) { onDispose { alive[0] = false } }
+    DisposableEffect(Unit) { Creator.onCharReady = { id -> nav.push(Screen.CharEdit(id)) }; onDispose { Creator.onCharReady = null } }
+    LaunchedEffect(Creator.error) { Creator.error?.let { notice.show(it, false); Creator.error = null } }
     val q = SearchIndex.norm(query.trim())
     val all = StoriaApp.store.characters.toList()
     val list = remember(all, q, sort) {
@@ -113,18 +114,8 @@ fun CharactersScreen(nav: Nav) {
         text = { OutlinedTextField(idea, { idea = it }, label = { Text(stringResource(R.string.char_idea)) }, supportingText = { Text(stringResource(R.string.char_idea_hint)) }, minLines = 2) },
         confirmButton = {
             Button({
-                aiDlg = false; busy = true
-                val pr = com.dskmusic.storia.llm.Progress().also { it.add(ctx.getString(R.string.log_loading)); prog = it }
-                StoriaApp.appScope.launch {
-                    try {
-                        val d = Engine.character(ctx, idea, Lang.code(), pr)
-                        val c = Character(name = d.name, gender = d.gender, personality = d.personality, speech = d.speech, desc = d.look, descEn = d.appearance, descEnSrc = d.look.trim().hashCode(), greeting = d.greeting, voice = (0..4).random())
-                        StoriaApp.store.save(c)
-                        if (alive[0]) nav.push(Screen.CharEdit(c.id))
-                        if (!StoriaApp.visible && StoriaApp.prefs.notifyDone) com.dskmusic.storia.BusyService.done(ctx.applicationContext, R.string.notif_done)
-                    } catch (e: kotlinx.coroutines.CancellationException) { throw e
-                    } catch (e: Throwable) { notice.show(aiMessage(ctx, e), false) } finally { busy = false }
-                }
+                aiDlg = false
+                Creator.character(ctx, idea)
             }) { Text(stringResource(R.string.create)) }
         },
         dismissButton = { TextButton({ aiDlg = false }) { Text(stringResource(R.string.cancel)) } },

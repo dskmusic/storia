@@ -43,6 +43,7 @@ import com.dskmusic.storia.ai.ImageGen
 import com.dskmusic.storia.llm.Engine
 import com.dskmusic.storia.llm.Lang
 import com.dskmusic.storia.llm.StoryRunner
+import com.dskmusic.storia.llm.Creator
 import com.dskmusic.storia.tts.Speaker
 import com.dskmusic.storia.tts.Voice
 import kotlinx.coroutines.launch
@@ -58,12 +59,14 @@ fun StoryNewScreen(nav: Nav) {
     var idea by remember { mutableStateOf("") }
     var genre by remember { mutableStateOf(-1) }
     var narrator by remember { mutableStateOf("f") }
-    var busy by remember { mutableStateOf(false) }
-    var prog by remember { mutableStateOf<com.dskmusic.storia.llm.Progress?>(null) }
     var needModel by remember { mutableStateOf(false) }
     val lang = Lang.code()
-    val alive = remember { booleanArrayOf(true) }   // el trabajo sigue aunque salgas de la pantalla; solo se navega si sigues aquí
-    DisposableEffect(Unit) { onDispose { alive[0] = false } }
+    val busy = Creator.storyActive
+    val prog = if (Creator.storyBusy) Creator.storyProg else if (Creator.ideaBusy) Creator.ideaProg else null
+    // el trabajo es de la app: esta pantalla solo se registra para saltar a la historia cuando esté lista
+    DisposableEffect(Unit) { Creator.onStoryReady = { id -> nav.replace(Screen.Play(id)) }; onDispose { Creator.onStoryReady = null } }
+    LaunchedEffect(Creator.ideaResult) { Creator.ideaResult?.let { idea = it; Creator.ideaResult = null } }
+    LaunchedEffect(Creator.error) { Creator.error?.let { notice.show(it, false); Creator.error = null } }
     Box(Modifier.fillMaxSize()) {
         Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
             Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -75,12 +78,7 @@ fun StoryNewScreen(nav: Nav) {
                 OutlinedTextField(idea, { idea = it.take(600) }, Modifier.fillMaxWidth(), minLines = 3, label = { Text(stringResource(R.string.story_idea)) }, supportingText = { Text(stringResource(R.string.story_idea_hint)) })
                 OutlinedButton({
                     if (!Engine.llmReady()) { needModel = true; return@OutlinedButton }
-                    busy = true
-                    scope.launch {
-                        try { idea = Engine.randomIdea(ctx, genres.getOrNull(genre).orEmpty(), lang) }
-                        catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                        catch (e: Throwable) { notice.show(aiMessage(ctx, e), false) } finally { busy = false }
-                    }
+                    Creator.idea(ctx, genres.getOrNull(genre).orEmpty(), lang)
                 }, enabled = !busy) { Icon(Icons.Default.Casino, null, Modifier.size(18.dp)); Text(stringResource(R.string.random_idea), Modifier.padding(start = 6.dp)) }
                 Text(stringResource(R.string.narrator_voice), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -90,18 +88,7 @@ fun StoryNewScreen(nav: Nav) {
                 Button({
                     if (!Engine.llmReady()) { needModel = true; return@Button }
                     if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(idea)) { notice.show(ctx.getString(R.string.err_minors), false); return@Button }
-                    busy = true
-                    val pr = com.dskmusic.storia.llm.Progress().also { it.add(ctx.getString(R.string.log_loading)); prog = it }
-                    StoriaApp.appScope.launch {
-                        try {
-                            val w = Engine.world(ctx, idea.trim(), genres.getOrNull(genre).orEmpty(), lang, pr)
-                            val s = w.copy(narratorGender = narrator, voiceNarrator = (0..4).random(), chars = w.chars.map { it.copy(voice = (0..4).random()) })
-                            StoriaApp.store.save(s)
-                            if (alive[0]) nav.replace(Screen.Play(s.id))
-                            StoryRunner.act(ctx, s.id, "")
-                        } catch (e: kotlinx.coroutines.CancellationException) { throw e
-                        } catch (e: Throwable) { notice.show(aiMessage(ctx, e), false) } finally { busy = false }
-                    }
+                    Creator.story(ctx, idea, genres.getOrNull(genre).orEmpty(), lang, narrator)
                 }, Modifier.fillMaxWidth(), enabled = idea.isNotBlank() && !busy) {
                     Text(stringResource(if (busy) R.string.creating_world else R.string.start_story))
                 }

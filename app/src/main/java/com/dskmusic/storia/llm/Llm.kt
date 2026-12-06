@@ -28,7 +28,7 @@ object Llm {
     private external fun nativeStats(): DoubleArray
     private external fun nativeResetCache()
     private external fun nativeCount(text: ByteArray): Int
-    private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, cb: Sink, prog: ProgSink): ByteArray?
+    private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, histPen: Int, cb: Sink, prog: ProgSink): ByteArray?
 
     @Volatile private var loaded: String? = null
     @Volatile private var loadedMode = 0
@@ -66,12 +66,12 @@ object Llm {
      * Genera a partir de [prompt] (ya con la plantilla ChatML). [grammar] GBNF opcional (raíz "root"). [onText] recibe cada trozo de texto y devuelve false para parar.
      * [slot]: 0 = conversación/historia principal, 1 = tareas auxiliares (cada una con su propio KV-cache). Devuelve el texto completo (o null si falló). Bloquea: llamar desde un hilo de fondo.
      */
-    fun generate(prompt: String, grammar: String?, maxTokens: Int, temp: Float = 0.75f, topP: Float = 0.9f, repeat: Float = 1.08f, seed: Int = (System.nanoTime() and 0x7FFFFFFF).toInt(), slot: Int = 0, onRead: (Int, Int) -> Unit = { _, _ -> }, onText: (String) -> Boolean = { true }): String? {
+    fun generate(prompt: String, grammar: String?, maxTokens: Int, temp: Float = 0.75f, topP: Float = 0.9f, repeat: Float = 1.08f, seed: Int = (System.nanoTime() and 0x7FFFFFFF).toInt(), slot: Int = 0, histPen: Int = 0, onRead: (Int, Int) -> Unit = { _, _ -> }, onText: (String) -> Boolean = { true }): String? {
         var t0 = 0L; var n = 0
         val started = System.currentTimeMillis()
         Telemetry.begin(loaded.orEmpty())
         try {
-            val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed, slot, { b ->
+            val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed, slot, histPen, { b ->
                 val now = System.nanoTime()
                 if (t0 == 0L) t0 = now else if (++n >= 3 && now > t0) tps = n * 1e9f / (now - t0)
                 val piece = String(b, Charsets.UTF_8)

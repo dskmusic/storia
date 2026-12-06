@@ -175,7 +175,7 @@ static double loadAvg() { double v = 0; FILE* f = fopen("/proc/loadavg", "r"); i
 // Devuelve el texto generado (UTF-8) o null si falló; "" si se canceló sin texto.
 JNIEXPORT jbyteArray JNICALL
 Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray prompt, jbyteArray grammar, jint maxTokens,
-                                                  jfloat temp, jfloat topP, jfloat repeat, jint seed, jint slotArg, jobject cb, jobject prog) {
+                                                  jfloat temp, jfloat topP, jfloat repeat, jint seed, jint slotArg, jint histPen, jobject cb, jobject prog) {
     std::lock_guard<std::mutex> lk(g_mu);
     if (!g_ctx) return nullptr;
     g_cancel = false;
@@ -240,6 +240,18 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
         llama_sampler_chain_add(smpl, g);
     }
     llama_sampler_chain_add(smpl, llama_sampler_init_penalties(llama_vocab_n_tokens(g_vocab), 256, repeat, 0.0f, 0.0f));
+    // histPen > 0: los últimos histPen tokens del prompt (sin tokens de control ni espacios) también cuentan para la penalización,
+    // así el modelo no calca sus mensajes anteriores del chat. Los tokens de control (fin de turno) se excluyen para que pueda terminar.
+    if (histPen > 0 && repeat > 1.0f) {
+        char pb[64];
+        for (size_t i = toks.size() > (size_t) histPen ? toks.size() - (size_t) histPen : 0; i < toks.size(); i++) {
+            if (llama_vocab_is_control(g_vocab, toks[i]) || llama_vocab_is_eog(g_vocab, toks[i])) continue;
+            int len = llama_token_to_piece(g_vocab, toks[i], pb, (int32_t) sizeof(pb), 0, false);
+            bool blank = true;
+            for (int k = 0; k < len; k++) if (!isspace((unsigned char) pb[k])) { blank = false; break; }
+            if (!blank) llama_sampler_accept(smpl, toks[i]);
+        }
+    }
     llama_sampler_chain_add(smpl, llama_sampler_init_top_k(50));
     llama_sampler_chain_add(smpl, llama_sampler_init_top_p(topP, 1));
     llama_sampler_chain_add(smpl, llama_sampler_init_temp(temp));

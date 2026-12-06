@@ -30,6 +30,8 @@ data class ModelDef(
     val condDim: Int = 0,
     val embedDim: Int = 768,
     val padId: Int = 49407,
+    /** Plantilla de chat del LLM: "chatml" (Qwen, Falcon, Dolphin…), "gemma" o "llama". */
+    val template: String = "chatml",
 ) {
     val totalSize: Long get() = files.sumOf { it.size }
 }

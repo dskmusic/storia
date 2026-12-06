@@ -28,7 +28,7 @@ object Llm {
     /** Qwen3 1.7B es híbrido (piensa por defecto): se le cierra un bloque de razonamiento vacío para que escriba directo. El 4B Instruct-2507 no lo necesita. */
     val noThink get() = loaded?.let { it.startsWith("qwen3-17b") || it.startsWith("qwen3-06b") } == true
     /** Familia de plantilla del modelo cargado: "gemma", "llama" o "chatml". */
-    val family get() = when { loaded?.startsWith("gemma") == true -> "gemma"; loaded?.startsWith("llama") == true -> "llama"; else -> "chatml" }
+    @Volatile var family = "chatml"; private set
     val isLoaded get() = loaded != null
 
     /** Carga el modelo elegido si no lo está ya. Devuelve null si todo va bien o el motivo del fallo. */
@@ -40,7 +40,7 @@ object Llm {
         val err = nativeLoad(mm.path(def, 0), N_CTX, THREADS, ctx.applicationInfo.nativeLibraryDir)
         android.util.Log.i("Storia", "llm load ${def.id}: '$err' in ${(System.nanoTime() - t0) / 1_000_000} ms")
         if (err.isNotEmpty()) { loaded = null; return err }
-        loaded = def.id
+        loaded = def.id; family = def.template
         return null
     }
 

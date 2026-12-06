@@ -86,7 +86,15 @@ class MainActivity : ComponentActivity() {
         // abrir la app desde el icono (no volver de recientes): memoria limpia
         if (savedInstanceState == null && intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) Thread { com.dskmusic.storia.llm.Resident.tryReleaseAll() }.start()
         enableEdgeToEdge()
-        setContent { StoriaTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize().imePadding().clearFocusOnTap()) { ClearFocusOnStop(); Root() } } } }
+        handleView(intent)
+        setContent { StoriaTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize().imePadding().clearFocusOnTap()) { ClearFocusOnStop(); Root(); com.dskmusic.storia.ui.BackupImportHost() } } } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); handleView(intent) }
+
+    /** Abrir un archivo .storia desde otra app: queda pendiente de confirmar la importación. */
+    private fun handleView(i: android.content.Intent?) {
+        if (i?.action == android.content.Intent.ACTION_VIEW) i.data?.let { com.dskmusic.storia.ui.BackupState.pending = it }
     }
 
     override fun onStart() { super.onStart(); StoriaApp.visible = true }

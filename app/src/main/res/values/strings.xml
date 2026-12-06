@@ -438,4 +438,16 @@
     <string name="tut7_b">Bigger models write better but are slower and use more RAM. Pick one in the model cards (speed, size, languages). The app frees memory before heavy jobs, and you can tune the AI threads in Settings.</string>
     <string name="tut8_t">Content and filters</string>
     <string name="tut8_b">The default model is uncensored, so you decide what to create. Sexual content involving minors is always blocked. Protect private chats and stories with a password, and back everything up from Settings.</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_hint">Export everything (characters, chats, stories, images, audio and settings) to a .storia file, or import one. AI models are not included. The file is not encrypted.</string>
+    <string name="backup_export">Export</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_done">Backup saved</string>
+    <string name="backup_failed">The backup could not be saved</string>
+    <string name="backup_import_body">Items that already exist on this phone are kept as they are; only new ones are added.</string>
+    <string name="backup_with_settings">Also restore settings</string>
+    <string name="backup_imported">Imported: %1$d new, %2$d already existed</string>
+    <string name="backup_restart">Restart the app to apply the settings.</string>
+    <string name="backup_bad">That file is not a valid Storia backup</string>
 </resources>

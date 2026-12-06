@@ -438,4 +438,16 @@
     <string name="tut7_b">Los modelos grandes escriben mejor pero van más lentos y usan más RAM. Elige uno en las tarjetas (velocidad, tamaño, idiomas). La app libera memoria antes de los trabajos pesados y puedes ajustar los hilos de la IA en Ajustes.</string>
     <string name="tut8_t">Contenido y filtros</string>
     <string name="tut8_b">El modelo por defecto no tiene censura, así que decides tú qué crear. El contenido sexual con menores siempre se bloquea. Protege chats e historias privados con contraseña y haz copia de seguridad desde Ajustes.</string>
+    <string name="backup_title">Copia de seguridad</string>
+    <string name="backup_hint">Exporta todo (personajes, chats, historias, imágenes, audios y ajustes) a un archivo .storia, o importa uno. Los modelos de IA no se incluyen. El archivo no va cifrado.</string>
+    <string name="backup_export">Exportar</string>
+    <string name="backup_import">Importar</string>
+    <string name="backup_working">Trabajando…</string>
+    <string name="backup_done">Copia guardada</string>
+    <string name="backup_failed">No se pudo guardar la copia</string>
+    <string name="backup_import_body">Lo que ya existe en este móvil se conserva tal cual; solo se añade lo nuevo.</string>
+    <string name="backup_with_settings">Restaurar también los ajustes</string>
+    <string name="backup_imported">Importado: %1$d nuevos, %2$d ya existían</string>
+    <string name="backup_restart">Reinicia la app para aplicar los ajustes.</string>
+    <string name="backup_bad">Ese archivo no es una copia válida de Storia</string>
 </resources>

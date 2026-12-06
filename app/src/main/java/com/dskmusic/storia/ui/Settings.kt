@@ -104,6 +104,9 @@ fun SettingsScreen(nav: Nav) {
             if (p.exportFormat != 0) LabeledSlider(stringResource(R.string.quality), p.exportQuality.toFloat(), 50f..100f, "${p.exportQuality} %") { p.exportQuality = it.toInt() }
             Text(stringResource(R.string.export_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
+            Section(R.string.backup_title)
+            BackupSection()
+            HorizontalDivider()
             OutlinedButton({
                 val text = com.dskmusic.storia.llm.Report.build(ctx)
                 (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Storia", text))

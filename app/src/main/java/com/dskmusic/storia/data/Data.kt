@@ -145,7 +145,11 @@ class Store(private val ctx: Context) {
     val labels = mutableStateMapOf<String, String>()
     private val labelsFile get() = File(root, "labels.json")
 
-    init {
+    init { reload() }
+
+    /** Vuelve a leer todo del disco (tras importar una copia de seguridad). */
+    fun reload() {
+        characters.clear(); chats.clear(); stories.clear(); labels.clear()
         runCatching { labels.putAll(json.decodeFromString<Map<String, String>>(labelsFile.readText())) }
         characters.addAll(loadAll<Character>("characters").sortedBy { it.name.lowercase() })
         chats.addAll(loadAll<Chat>("chats").sortedByDescending { it.updated })

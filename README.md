@@ -18,7 +18,8 @@
 - **Voices**: on-demand text-to-speech (Supertonic 3, 31 languages, 10 voices). Voice gender matches the character; stories read dialogues with each character's own voice.
 - **Images**: SDXS in one diffusion step (about 8 s per image on a flagship phone). **Improve faces** (GFPGAN) from the full-screen viewer, with a before/after slider and zoom; keep it and every place that shows the image is updated.
 - **Export**: PDF book (generated cover, characters, images and chapters), plain-text chats and stories, and a complete ZIP with audios, PDF, images and texts. Save images to the phone gallery.
-- Gallery with search, sort and rename; full-screen viewer with pinch zoom.
+- Gallery with search, sort and rename; full-screen viewer with pinch zoom. Save images at 2× or 4× with on-device upscaling (Real-ESRGAN).
+- Favorites and folders for chats, stories and characters; **backup** to a `.storia` file (export / import, also opened from other apps); a performance report you can copy for support.
 - **Model picker** with cards (speed, size, uncensored/official, languages), multi-select delete for chats, stories and characters, a name/idea registry to keep generated names varied (clearable in Settings), automatic memory release before heavy AI jobs, and a performance mode for the model threads.
 - English / Spanish, light / dark / OLED, portrait mode, live timers on everything the AI does, stop buttons, background jobs with a notification.
 

@@ -7,12 +7,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -154,7 +157,14 @@ fun ConsoleCard(p: com.dskmusic.storia.llm.Progress, title: Int = R.string.conso
             listOf(Color(0xFFFF5F56), Color(0xFFFFBD2E), Color(0xFF27C93F)).forEach { Box(Modifier.size(9.dp).background(it, androidx.compose.foundation.shape.CircleShape)) }
             Text("  storia ~ " + stringResource(title) + animatedDots(), style = MaterialTheme.typography.labelLarge, fontFamily = mono, color = green)
         }
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        // altura fija con scroll propio: sigue a las líneas nuevas salvo que subas a leer las anteriores
+        val sc = androidx.compose.foundation.rememberScrollState()
+        LaunchedEffect(p.lines.size) {
+            val atBottom = sc.maxValue - sc.value < 80
+            androidx.compose.runtime.withFrameNanos { }
+            if (atBottom) sc.animateScrollTo(sc.maxValue)
+        }
+        Column(Modifier.fillMaxWidth().height(150.dp).verticalScroll(sc).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             p.lines.forEachIndexed { i, l -> Text("> $l", style = MaterialTheme.typography.bodySmall, fontFamily = mono, color = if (i == p.lines.lastIndex) green else dim) }
         }
         Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
@@ -209,4 +219,18 @@ fun SectionCard(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVecto
         }
         content()
     }
+}
+
+/** Toca fuera de un campo de texto: pierde el foco (y se oculta el cursor/teclado). Los toques sobre botones y campos no llegan aquí. */
+@Composable
+fun Modifier.clearFocusOnTap(): Modifier {
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    return pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { fm.clearFocus() } }
+}
+
+/** Al salir de la app el foco se suelta, para que no reaparezca el teclado al volver. */
+@Composable
+fun ClearFocusOnStop() {
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { fm.clearFocus(true) }
 }

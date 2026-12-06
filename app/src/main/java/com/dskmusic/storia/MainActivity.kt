@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.dskmusic.storia.ui.CharEditScreen
+import com.dskmusic.storia.ui.ClearFocusOnStop
+import com.dskmusic.storia.ui.clearFocusOnTap
 import com.dskmusic.storia.ui.CharactersScreen
 import com.dskmusic.storia.ui.ChatScreen
 import com.dskmusic.storia.ui.ChatsScreen
@@ -82,7 +84,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { StoriaTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize().imePadding()) { Root() } } } }
+        setContent { StoriaTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize().imePadding().clearFocusOnTap()) { ClearFocusOnStop(); Root() } } } }
     }
 
     override fun onStart() { super.onStart(); StoriaApp.visible = true }

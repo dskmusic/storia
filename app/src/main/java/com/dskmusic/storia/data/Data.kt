@@ -70,10 +70,6 @@ data class Chat(
     val lock: String = "",
 val fav: Boolean = false,
 val folder: String = "",
-    /** Diario del jugador (se genera a petición): lugares, pistas y el nº de turnos con que se hizo. */
-    val diaryPlaces: List<String> = emptyList(),
-    val diaryClues: List<String> = emptyList(),
-    val diaryAt: Int = -1,
 )
 
 /** Personaje de una historia (de la ficha del mundo). [seed] y [desc] fijan su aspecto en las imágenes. */
@@ -135,6 +131,10 @@ data class Story(
     val lock: String = "",
 val fav: Boolean = false,
 val folder: String = "",
+    /** Diario del jugador (se genera a petición): lugares, pistas y el nº de turnos con que se hizo. */
+    val diaryPlaces: List<String> = emptyList(),
+    val diaryClues: List<String> = emptyList(),
+    val diaryAt: Int = -1,
 )
 
 /** Persistencia en `filesDir/storia/{characters,chats,stories}/<id>.json` y medios en `filesDir/media/<id>/`. */

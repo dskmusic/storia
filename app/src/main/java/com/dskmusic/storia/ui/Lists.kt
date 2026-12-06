@@ -146,8 +146,8 @@ fun ChatsScreen(nav: Nav) {
         Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ if (store.characters.isEmpty()) nav.push(Screen.Characters) else pick = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_chat)) }
             if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, sortLabels)
-            if (store.characters.isEmpty()) Text(stringResource(R.string.chats_need_char), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else if (all.isEmpty()) Text(stringResource(R.string.chats_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (store.characters.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.ChatBubbleOutline, R.string.empty_chats_nochar_t, R.string.chats_need_char, Modifier.weight(1f))
+            else if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.ChatBubbleOutline, R.string.empty_chats_t, R.string.empty_chats_b, Modifier.weight(1f))
             else if (items.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items, key = { it.id }) { ch ->
@@ -223,7 +223,7 @@ fun StoriesScreen(nav: Nav) {
         Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ nav.push(Screen.StoryNew) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_story)) }
             if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, sortLabels)
-            if (all.isEmpty()) Text(stringResource(R.string.stories_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.AutoStories, R.string.empty_stories_t, R.string.empty_stories_b, Modifier.weight(1f))
             else if (items.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items, key = { it.id }) { s ->

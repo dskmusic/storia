@@ -91,7 +91,7 @@ fun CharactersScreen(nav: Nav) {
                 }
                 if (busy) prog?.let { ConsoleCard(it, onStop = { confirmStop = true }) }
                 if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, listOf(R.string.sort_name, R.string.sort_recent, R.string.sort_oldest))
-                if (all.isEmpty()) Text(stringResource(R.string.chars_empty), Modifier.padding(top = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.Face, R.string.empty_chars_t, R.string.empty_chars_b, Modifier.padding(top = 32.dp))
                 else if (list.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.hintedScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     list.forEach { c ->

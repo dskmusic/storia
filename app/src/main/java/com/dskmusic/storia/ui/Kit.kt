@@ -235,3 +235,18 @@ fun ClearFocusOnStop() {
     val fm = androidx.compose.ui.platform.LocalFocusManager.current
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { fm.clearFocus(true) }
 }
+
+/** Pantalla vacía: icono grande con halo del color de acento, título y explicación. */
+@Composable
+fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, body: Int, modifier: Modifier = Modifier) {
+    val a = MaterialTheme.colorScheme.primary
+    androidx.compose.foundation.layout.Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.size(112.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(a.copy(alpha = 0.30f), a.copy(alpha = 0.06f)))).border(1.dp, a.copy(alpha = 0.35f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(52.dp), tint = a)
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.size(20.dp))
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+        Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}

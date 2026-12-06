@@ -86,7 +86,7 @@ fun GalleryScreen(nav: Nav) {
     Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, galleryOrder)
-            if (all.isEmpty()) Text(stringResource(R.string.gallery_empty), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.PhotoLibrary, R.string.empty_gallery_t, R.string.empty_gallery_b, Modifier.padding(top = 48.dp))
             else if (items.isEmpty()) Text(stringResource(R.string.no_results), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyVerticalGrid(GridCells.Adaptive(130.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items, key = { it.file.path }) { g ->

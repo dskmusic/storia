@@ -32,6 +32,8 @@ data class ModelDef(
     val padId: Int = 49407,
     /** Plantilla de chat del LLM: "chatml" (Qwen, Falcon, Dolphin…), "gemma" o "llama". */
     val template: String = "chatml",
+    /** Idiomas en los que rinde bien (para filtrar el listado según el idioma de contenido): "es", "en" o ambos. */
+    val langs: List<String> = listOf("es", "en"),
 ) {
     val totalSize: Long get() = files.sumOf { it.size }
 }

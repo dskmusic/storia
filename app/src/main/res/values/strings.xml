@@ -74,7 +74,7 @@
     <string name="new_chat">New chat</string>
     <string name="pick_char">Choose a character</string>
     <string name="chats_empty">No chats yet.</string>
-    <string name="chats_need_char">Create a character first.</string>
+    <string name="chats_need_char">Chats are held with your characters. Create one in the Characters section to begin.</string>
     <string name="chat_hint">Write a message…</string>
     <string name="delete_chat_title">Delete chat?</string>
     <string name="delete_chat_body">The conversation, its images and audios will be deleted.</string>
@@ -337,4 +337,13 @@
     <string name="sec_identity">Identity</string>
     <string name="sec_mind">Character</string>
     <string name="sec_voice">Voice and language</string>
+    <string name="empty_stories_t">Your library is empty</string>
+    <string name="empty_stories_b">Every adventure starts with an idea. Pick a genre, write a premise or let the dice invent one, and the AI will build the world and narrate it with images and voice.</string>
+    <string name="empty_chars_t">No characters yet</string>
+    <string name="empty_chars_b">Create one by hand, or describe an idea and let the AI invent its personality, voice and portrait.</string>
+    <string name="empty_chats_t">No chats yet</string>
+    <string name="empty_chats_b">Start a conversation with one of your characters. It remembers what you talk about.</string>
+    <string name="empty_chats_nochar_t">Create a character first</string>
+    <string name="empty_gallery_t">No images yet</string>
+    <string name="empty_gallery_b">The images you generate in chats, stories and characters will appear here.</string>
 </resources>

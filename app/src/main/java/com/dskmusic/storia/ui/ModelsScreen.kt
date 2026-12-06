@@ -84,7 +84,9 @@ fun ModelsScreen(nav: Nav) {
             Text(stringResource(R.string.models_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Catalog.groups.forEach { g ->
                 Section(groupTitle(g))
-                mm.variants(g).forEach { def -> ModelCard(def, download) }
+                val lc = com.dskmusic.storia.llm.Lang.code()
+                // el listado de texto se filtra por idioma de contenido (siempre se ven el elegido y los ya descargados)
+                mm.variants(g).filter { g != Catalog.LLM || lc in it.langs || mm.selected(g)?.id == it.id || mm.isReady(it.id) }.forEach { def -> ModelCard(def, download) }
             }
             Text(stringResource(R.string.models_footer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 32.dp))
         }
@@ -102,7 +104,7 @@ private fun ModelCard(def: ModelDef, download: (String) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(chosen, { StoriaApp.prefs.setModel(def.group, def.id) })
                 Column(Modifier.weight(1f)) {
-                    Text("${def.name} · ${stringResource(tierLabel(def.tier))}", style = MaterialTheme.typography.titleSmall)
+                    Text("${def.name} · ${stringResource(tierLabel(def.tier))}" + (if (def.group == Catalog.LLM) " · " + def.langs.joinToString("/") { it.uppercase() } else ""), style = MaterialTheme.typography.titleSmall)
                     Text("${sizeText(def.totalSize)} · ${def.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

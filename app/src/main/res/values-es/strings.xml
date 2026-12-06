@@ -74,7 +74,7 @@
     <string name="new_chat">Nuevo chat</string>
     <string name="pick_char">Elige un personaje</string>
     <string name="chats_empty">Aún no hay chats.</string>
-    <string name="chats_need_char">Primero crea un personaje.</string>
+    <string name="chats_need_char">Los chats son con tus personajes. Crea uno en la sección Personajes para empezar.</string>
     <string name="chat_hint">Escribe un mensaje…</string>
     <string name="delete_chat_title">¿Borrar chat?</string>
     <string name="delete_chat_body">Se borrarán la conversación, sus imágenes y audios.</string>
@@ -337,4 +337,13 @@
     <string name="sec_identity">Identidad</string>
     <string name="sec_mind">Carácter</string>
     <string name="sec_voice">Voz e idioma</string>
+    <string name="empty_stories_t">Tu biblioteca está vacía</string>
+    <string name="empty_stories_b">Toda aventura empieza con una idea. Elige un género, escribe una premisa o deja que el dado la invente, y la IA creará el mundo y lo narrará con imágenes y voz.</string>
+    <string name="empty_chars_t">Aún no hay personajes</string>
+    <string name="empty_chars_b">Crea uno a mano, o describe una idea y deja que la IA invente su personalidad, su voz y su retrato.</string>
+    <string name="empty_chats_t">Aún no hay chats</string>
+    <string name="empty_chats_b">Empieza una conversación con uno de tus personajes. Recordará de qué habláis.</string>
+    <string name="empty_chats_nochar_t">Primero crea un personaje</string>
+    <string name="empty_gallery_t">Aún no hay imágenes</string>
+    <string name="empty_gallery_b">Las imágenes que generes en chats, historias y personajes aparecerán aquí.</string>
 </resources>

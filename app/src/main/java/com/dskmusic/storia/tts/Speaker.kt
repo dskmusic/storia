@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.dskmusic.storia.StoriaApp
 import com.dskmusic.storia.data.SChar
+import com.dskmusic.storia.ai.Catalog
 import com.dskmusic.storia.llm.Resident
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +31,7 @@ object Speaker {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
 
-    fun ready() = StoriaApp.models.def("supertonic3")?.let { StoriaApp.models.isReady(it.id) } == true
+    fun ready() = StoriaApp.models.selected(Catalog.TTS)?.let { StoriaApp.models.isReady(it.id) } == true
 
     fun stop() { job?.cancel(); Voice.stop(); playing = null; preparing = null; level = 0f }
 

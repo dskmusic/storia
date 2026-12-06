@@ -25,6 +25,7 @@ AI models (NOT included in the app or in the repository; downloaded on demand by
 - Face improvement and portraits: SCRFD det_10g (face detector), ArcFace w600k_r50 (identity) and inswapper_128 (swapper), all from InsightFace (deepinsight/insightface) - licensed for NON-COMMERCIAL RESEARCH USE ONLY. Storia is a free, non-commercial, open-source project; these files must not be included in a commercial or store build. emap.bin is a 512x512 float32 matrix extracted from inswapper_128.onnx (a derived file, not byte-identical).
 - GFPGAN v1.4 (TencentARC/GFPGAN) - Apache-2.0. ONNX file exported from the official PyTorch weights by the author (a derived file, not byte-identical).
 - MagicPrompt-Stable-Diffusion (Gustavosta) - MIT, based on GPT-2 (OpenAI, modified MIT). int8 ONNX export of the official weights made by the author (a derived file, not byte-identical).
+- Optional voices (test): Kokoro-82M v1.0 (hexgrad) - Apache-2.0, and Piper voices (rhasspy/piper-voices, MIT repository; each voice keeps the license of its dataset, see its MODEL_CARD). Both are run with sherpa-onnx (k2-fsa, Apache-2.0) in its converted form (csukuangfj on Hugging Face), which uses the espeak-ng phonemizer data (GPL-3.0, https://github.com/espeak-ng/espeak-ng): downloaded on demand, not part of the APK.
 
 Use restrictions: the CreativeML OpenRAIL-M and OpenRAIL++ licenses (and OpenRAIL-M for Supertonic) forbid, among other uses,
 generating illegal content, harassing or deceiving people, exploiting or harming minors, producing disinformation, or

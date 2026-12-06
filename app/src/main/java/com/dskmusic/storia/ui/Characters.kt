@@ -233,13 +233,12 @@ fun CharEditScreen(id: String?, nav: Nav) {
                         fun sample() {
                             val sid = Voice.sid(gender, voice)
                             val l = Lang.code(lang)
-                            // Supertonic: muestras ya grabadas; Kokoro/Piper: se sintetiza la frase con el modelo elegido (y se guarda para la próxima)
-                            val d = StoriaApp.models.selected(Catalog.TTS)
-                            val own = d?.engine.isNullOrEmpty()
+                            // muestras ya grabadas (assets/voices): Supertonic o Kokoro según el modelo que hable en ese idioma
+                            val d = Voice.effective(l)
                             val f = java.io.File(ctx.cacheDir, "voice_sample_${d?.id}_${l}_$sid.wav")
-                            if (own && !f.isFile) runCatching { ctx.assets.open("voices/${l}_$sid.wav").use { i -> f.outputStream().use { o -> i.copyTo(o) } } }
+                            if (!f.isFile) runCatching { ctx.assets.open("voices/${if (d?.engine == "kokoro") "kokoro_" else ""}${l}_$sid.wav").use { i -> f.outputStream().use { o -> i.copyTo(o) } } }
                             Speaker.stop()
-                            Speaker.speak(ctx, k, if (own) emptyList() else listOf(Voice.sample(l) to sid), l, f) {}
+                            Speaker.speak(ctx, k, emptyList(), l, f) {}
                         }
                         (0 until Voice.count(Lang.code(lang))).forEach { v -> FilterChip(voice == v, { voice = v; Speaker.stop(); sample() }, { Text(stringResource(R.string.voice_n, v + 1)) }) }
                         val playing = Speaker.playing == k || Speaker.preparing == k

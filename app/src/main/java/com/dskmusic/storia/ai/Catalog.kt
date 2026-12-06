@@ -39,15 +39,14 @@ data class ModelDef(
     val speed: Int = 2,
     val hybrid: Boolean = false,
     val params: String = "",
-    /** Solo voz: "" = Supertonic, "kokoro" o "piper" (sherpa-onnx). [shared]: conjunto de ficheros comunes de `sets` (p. ej. "espeak") que se añaden a [files]. */
+    /** Solo voz: "" = Supertonic, "kokoro" (solo inglés; en otros idiomas se usa Supertonic). */
     val engine: String = "",
-    val shared: String = "",
 ) {
     val totalSize: Long get() = files.sumOf { it.size }
 }
 
 @Serializable
-private data class CatalogFile(val models: List<ModelDef>, val sets: Map<String, List<ModelFile>> = emptyMap())
+private data class CatalogFile(val models: List<ModelDef>)
 
 /** Catálogo de modelos: datos en assets/models.json (añadir o cambiar un modelo no toca la lógica). */
 object Catalog {
@@ -68,8 +67,7 @@ object Catalog {
 
     fun load(ctx: Context): List<ModelDef> =
         Json { ignoreUnknownKeys = true }
-            .decodeFromString<CatalogFile>(ctx.assets.open("models.json").bufferedReader().use { it.readText() })
-            .let { c -> c.models.map { d -> if (d.shared.isEmpty()) d else d.copy(files = d.files + c.sets[d.shared].orEmpty()) } }
+            .decodeFromString<CatalogFile>(ctx.assets.open("models.json").bufferedReader().use { it.readText() }).models
 
     fun defaultId(group: String) = defaults[group] ?: ""
 }

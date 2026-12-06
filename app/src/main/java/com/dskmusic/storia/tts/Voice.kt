@@ -10,7 +10,6 @@ import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import kotlinx.coroutines.currentCoroutineContext
@@ -35,57 +34,46 @@ object Voice {
     fun sid(gender: String, idx: Int): Int = (if (gender == "f") FEMALE else MALE)[idx.mod(5)]
 
     private var ttsKey = ""
-    /** Motor de la voz cargada ("", "kokoro" o "piper") y nº de voces reales, para traducir la voz abstracta (0-4 femeninas, 5-9 masculinas). */
     private var kind = ""
 
-    /** Kokoro (inglés/español): voces femeninas y masculinas por idioma (sid del paquete v1.0 de sherpa-onnx). */
-    private val KOKORO = mapOf(
-        "en" to (listOf(3, 2, 6, 20, 21) to listOf(16, 11, 24, 26, 13)),
-        "es" to (listOf(28) to listOf(29)),
-    )
+    /** Kokoro (inglés): sid del paquete v1.0 de sherpa-onnx de las 5 voces femeninas y 5 masculinas elegidas (las demos de assets/voices/kokoro_en_N.wav usan estas). */
+    private val KOKORO_F = listOf(3, 2, 6, 20, 21)
+    private val KOKORO_M = listOf(16, 11, 24, 26, 13)
+
+    /** Modelo de voz que habla en [lang]: el elegido; Kokoro solo sabe inglés (sherpa-onnx 2.x ya no trae fonemizador), así que en otros idiomas se usa Supertonic. */
+    fun effective(lang: String): com.dskmusic.storia.ai.ModelDef? {
+        val mm = StoriaApp.models
+        val d = mm.selected(Catalog.TTS) ?: return null
+        if (d.engine == "kokoro" && lang != "en") return mm.def("supertonic3")?.takeIf { mm.isReady(it.id) } ?: d
+        return d
+    }
 
     @Synchronized private fun engine(lang: String): OfflineTts {
         val mm = StoriaApp.models
-        val d = mm.selected(Catalog.TTS) ?: error("tts def")
+        val d = effective(lang) ?: error("tts def")
         check(mm.isReady(d.id)) { "tts model missing" }
-        val key = d.id + if (d.engine == "kokoro") ":$lang" else ""
-        tts?.let { if (ttsKey == key) return it }
+        tts?.let { if (ttsKey == d.id) return it }
         tts?.release(); tts = null
         val p = { i: Int -> mm.path(d, i) }
-        val espeak = File(File(mm.path(d, 0)).parentFile!!.parentFile!!, "_espeak/espeak-ng-data").path
-        val model = when (d.engine) {
-            "kokoro" -> OfflineTtsModelConfig(
-                kokoro = OfflineTtsKokoroModelConfig(model = p(0), voices = p(1), tokens = p(2), dataDir = espeak, lexicon = p(3) + "," + p(4), lang = if (lang == "es") "es" else "en-us", dictDir = "", lengthScale = 1f),
-                numThreads = 4, debug = false, provider = "cpu",
-            )
-            "piper" -> OfflineTtsModelConfig(
-                vits = OfflineTtsVitsModelConfig(model = p(0), lexicon = "", tokens = p(1), dataDir = espeak, dictDir = "", noiseScale = 0.667f, noiseScaleW = 0.8f, lengthScale = 1f),
-                numThreads = 4, debug = false, provider = "cpu",
-            )
-            else -> OfflineTtsModelConfig(
-                supertonic = OfflineTtsSupertonicModelConfig(p(0), p(1), p(2), p(3), p(4), p(5), p(6)),
-                numThreads = 4, debug = false, provider = "cpu",
-            )
-        }
+        val model = if (d.engine == "kokoro") OfflineTtsModelConfig(
+            kokoro = OfflineTtsKokoroModelConfig(model = p(0), voices = p(1), tokens = p(2), lexicon = p(3) + "," + p(4), lengthScale = 1f),
+            numThreads = 4, debug = false, provider = "cpu",
+        ) else OfflineTtsModelConfig(
+            supertonic = OfflineTtsSupertonicModelConfig(p(0), p(1), p(2), p(3), p(4), p(5), p(6)),
+            numThreads = 4, debug = false, provider = "cpu",
+        )
         kind = d.engine
-        return OfflineTts(config = OfflineTtsConfig(model = model)).also { tts = it; ttsKey = key }
+        return OfflineTts(config = OfflineTtsConfig(model = model)).also { tts = it; ttsKey = d.id }
     }
 
-    /** Voces distintas que ofrece el modelo de voz elegido por idioma y género (Supertonic 5, Kokoro 5 en inglés y 1 en español, Piper 1). */
-    fun count(lang: String): Int = when (StoriaApp.models.selected(Catalog.TTS)?.engine) { "kokoro" -> if (lang == "es") 1 else 5; "piper" -> 1; else -> 5 }
+    /** Voces distintas que ofrece el modelo que habla en [lang] (todas 5 por género). */
+    fun count(lang: String): Int = 5
 
     /** Frase corta para probar una voz. */
     fun sample(lang: String) = if (lang == "es") "Hola, así suena mi voz." else "Hello, this is how my voice sounds."
 
-    /** Voz real del motor para la voz abstracta [sid] (0-4 femeninas, 5-9 masculinas) en el idioma [lang]. */
-    private fun realSid(e: OfflineTts, sid: Int, lang: String): Int {
-        val fem = sid < 5
-        return when (kind) {
-            "kokoro" -> (KOKORO[lang] ?: KOKORO.getValue("en")).let { (f, m) -> (if (fem) f else m).let { it[(sid % 5) % it.size] } }
-            "piper" -> e.numSpeakers().let { n -> if (n > 1) (if (fem) 0 else 1) % n else 0 }
-            else -> sid
-        }
-    }
+    /** Voz real del motor para la voz abstracta [sid] (0-4 femeninas, 5-9 masculinas). */
+    private fun realSid(sid: Int): Int = if (kind == "kokoro") (if (sid < 5) KOKORO_F else KOKORO_M)[sid % 5] else sid
 
     @Synchronized fun release() { stop(); tts?.release(); tts = null }
 
@@ -130,7 +118,7 @@ object Voice {
         try {
             for ((part, sid) in parts) {
                 currentCoroutineContext().ensureActive()
-                val g = GenerationConfig(sid = realSid(e, sid, lang), speed = speed, numSteps = STEPS, extra = mapOf("lang" to lang))
+                val g = GenerationConfig(sid = realSid(sid), speed = speed, numSteps = STEPS, extra = mapOf("lang" to lang))
                 val a = e.generateWithConfig(part, g)
                 val pcm = ShortArray(a.samples.size) { (a.samples[it].coerceIn(-1f, 1f) * 32767f).toInt().toShort() }
                 all.add(pcm)
@@ -149,7 +137,7 @@ object Voice {
                 }
             }
             if (tr != null) {   // espera a que acabe de sonar lo escrito
-                while (tr.playbackHeadPosition < written && tr.playState == AudioTrack.PLAYSTATE_PLAYING) { currentCoroutineContext().ensureActive(); kotlinx.coroutines.delay(60) }
+                while (runCatching { tr.playbackHeadPosition < written && tr.playState == AudioTrack.PLAYSTATE_PLAYING }.getOrDefault(false)) { currentCoroutineContext().ensureActive(); kotlinx.coroutines.delay(60) }
             }
         } finally {
             level(0f)
@@ -183,7 +171,7 @@ object Voice {
                 level(minOf(1f, (sqrt(s / k) * 5).toFloat()))
                 off += k
             }
-            while (tr.playbackHeadPosition < n && tr.playState == AudioTrack.PLAYSTATE_PLAYING) { currentCoroutineContext().ensureActive(); kotlinx.coroutines.delay(60) }
+            while (runCatching { tr.playbackHeadPosition < n && tr.playState == AudioTrack.PLAYSTATE_PLAYING }.getOrDefault(false)) { currentCoroutineContext().ensureActive(); kotlinx.coroutines.delay(60) }
         } finally {
             level(0f)
             runCatching { tr.stop() }; runCatching { tr.release() }; if (track === tr) track = null

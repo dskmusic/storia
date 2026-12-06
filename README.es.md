@@ -35,6 +35,7 @@ Los modelos **no** están en el APK ni en el repositorio (una pequeña excepció
 | Texto (por defecto, recomendado) | Qwen3 1.7B (abliterado), Q4_0 | 1,1 GB |
 | Texto (alternativas) | Gemma 3 1B, Falcon-H1 1.5B, Qwen3 0.6B, Qwen2.5 1.5B / LFM2 700M / Qwen3 0.6B sin censura, EuroLLM 1.7B, LFM2.5 1.2B, Granite 4.0 1B (Q4) | 0,2–1,0 GB |
 | Voz | Supertonic 3 (int8) | 145 MB |
+| Voz (opcional, solo inglés) | Kokoro 82M (int8) | 150 MB |
 | Imágenes | SDXS 512 (fp16) | ~1,3 GB |
 | Caras | SCRFD + ArcFace + GFPGAN (+ inswapper, no comercial) | ~1,1 GB |
 

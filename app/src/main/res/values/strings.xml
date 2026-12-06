@@ -434,4 +434,8 @@
     <string name="report_btn">Copy performance report</string>
     <string name="report_hint">Copies device info, AI settings and the last generation speeds (no chat or story text) so you can paste it when asking for help.</string>
     <string name="report_copied">Report copied</string>
+    <string name="tut7_t">Models and memory</string>
+    <string name="tut7_b">Bigger models write better but are slower and use more RAM. Pick one in the model cards (speed, size, languages). The app frees memory before heavy jobs, and you can tune the AI threads in Settings.</string>
+    <string name="tut8_t">Content and filters</string>
+    <string name="tut8_b">The default model is uncensored, so you decide what to create. Sexual content involving minors is always blocked. Protect private chats and stories with a password, and back everything up from Settings.</string>
 </resources>

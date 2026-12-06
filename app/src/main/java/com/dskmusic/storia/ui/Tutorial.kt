@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +46,8 @@ fun TutorialScreen(onDone: () -> Unit) {
         Triple(Icons.Default.AutoStories, R.string.tut3_t, R.string.tut3_b),
         Triple(Icons.Default.VolumeUp, R.string.tut4_t, R.string.tut4_b),
         Triple(Icons.Default.CloudDownload, R.string.tut5_t, R.string.tut5_b),
+        Triple(Icons.Default.Memory, R.string.tut7_t, R.string.tut7_b),
+        Triple(Icons.Default.Shield, R.string.tut8_t, R.string.tut8_b),
         Triple(Icons.Default.Lock, R.string.tut6_t, R.string.tut6_b),
     )
     val state = rememberPagerState { pages.size }

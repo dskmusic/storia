@@ -434,4 +434,8 @@
     <string name="report_btn">Copiar informe de rendimiento</string>
     <string name="report_hint">Copia datos del móvil, los ajustes de IA y la velocidad de las últimas generaciones (sin textos de chats ni historias) para pegarlo al pedir ayuda.</string>
     <string name="report_copied">Informe copiado</string>
+    <string name="tut7_t">Modelos y memoria</string>
+    <string name="tut7_b">Los modelos grandes escriben mejor pero van más lentos y usan más RAM. Elige uno en las tarjetas (velocidad, tamaño, idiomas). La app libera memoria antes de los trabajos pesados y puedes ajustar los hilos de la IA en Ajustes.</string>
+    <string name="tut8_t">Contenido y filtros</string>
+    <string name="tut8_b">El modelo por defecto no tiene censura, así que decides tú qué crear. El contenido sexual con menores siempre se bloquea. Protege chats e historias privados con contraseña y haz copia de seguridad desde Ajustes.</string>
 </resources>

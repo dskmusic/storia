@@ -34,6 +34,9 @@ data class Character(
     val faceId: String = "",
     /** "<historia>:<n.º>" si se copió de un personaje de una historia (para no duplicarlo). */
     val origin: String = "",
+/** Favorito y carpeta (vacía = ninguna). */
+val fav: Boolean = false,
+val folder: String = "",
     val created: Long = System.currentTimeMillis(),
 )
 
@@ -65,6 +68,8 @@ data class Chat(
     val updated: Long = System.currentTimeMillis(),
     /** "sal:hash" de la contraseña; vacío = sin protección. */
     val lock: String = "",
+val fav: Boolean = false,
+val folder: String = "",
 )
 
 /** Personaje de una historia (de la ficha del mundo). [seed] y [desc] fijan su aspecto en las imágenes. */
@@ -124,6 +129,8 @@ data class Story(
     val created: Long = System.currentTimeMillis(),
     val updated: Long = System.currentTimeMillis(),
     val lock: String = "",
+val fav: Boolean = false,
+val folder: String = "",
 )
 
 /** Persistencia en `filesDir/storia/{characters,chats,stories}/<id>.json` y medios en `filesDir/media/<id>/`. */

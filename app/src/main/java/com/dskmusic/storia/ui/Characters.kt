@@ -100,14 +100,15 @@ fun CharactersScreen(nav: Nav) {
     DisposableEffect(Unit) { Creator.onCharReady = { id -> nav.push(Screen.CharEdit(id)) }; onDispose { Creator.onCharReady = null } }
     LaunchedEffect(Creator.error) { Creator.error?.let { notice.show(it, false); Creator.error = null } }
     val q = SearchIndex.norm(query.trim())
+    val org = remember { Org() }
     val all = StoriaApp.store.characters.toList()
-    val list = remember(all, q, sort) {
-        all.filter { c -> q.isEmpty() || SearchIndex.get(c.id, c.created + c.name.hashCode() + c.personality.hashCode() + c.desc.hashCode()) { c.name + " " + c.personality + " " + c.speech + " " + c.desc + " " + c.greeting }.contains(q) }.let { l ->
+    val list = remember(all, q, sort, org.filter) {
+        all.filter { c -> org.match(c.fav, c.folder) }.filter { c -> q.isEmpty() || SearchIndex.get(c.id, c.created + c.name.hashCode() + c.personality.hashCode() + c.desc.hashCode()) { c.name + " " + c.personality + " " + c.speech + " " + c.desc + " " + c.greeting }.contains(q) }.let { l ->
             when (sort) {
                 1 -> l.sortedByDescending { it.created }
                 2 -> l.sortedBy { it.created }
                 else -> l.sortedBy { SearchIndex.norm(it.name) }
-            }
+            }.sortedByDescending { it.fav }
         }
     }
     Box(Modifier.fillMaxSize()) {
@@ -124,6 +125,7 @@ fun CharactersScreen(nav: Nav) {
                 else if (all.isNotEmpty()) TextButton({ sel.on = true }, Modifier.align(Alignment.End)) { Text(stringResource(R.string.select)) }
                 if (busy) prog?.let { ConsoleCard(it, onStop = { confirmStop = true }) }
                 if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, listOf(R.string.sort_name, R.string.sort_recent, R.string.sort_oldest))
+                FolderBar(org, all.map { it.folder }.filter { it.isNotEmpty() }.distinct().sorted(), all.any { it.fav })
                 if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.Face, R.string.empty_chars_t, R.string.empty_chars_b, Modifier.padding(top = 32.dp))
                 else if (list.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.hintedScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,12 +135,12 @@ fun CharactersScreen(nav: Nav) {
                                 if (sel.on) Checkbox(c.id in sel.ids, null)
                                 Avatar(StoriaApp.store.media(c.id, "portrait.jpg").takeIf { c.portrait }, 56.dp)
                                 Column(Modifier.weight(1f)) {
-                                    Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    TitleLine(false, c.name, c.fav)
                                     Text(c.personality, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                                 if (!sel.on) {
                                     IconButton({ nav.push(Screen.Chat(startChat(c))) }) { Icon(Icons.Default.ChatBubble, stringResource(R.string.chat_with, c.name), tint = MaterialTheme.colorScheme.primary) }
-                                    ItemMenu({ ren = c.id }, { del = c.id })
+                                    ItemMenu({ ren = c.id }, { del = c.id }, fav = c.fav, onFav = { StoriaApp.store.save(c.copy(fav = !c.fav)) }, onFolder = { org.target = c.id })
                                 }
                             }
                         }
@@ -147,6 +149,7 @@ fun CharactersScreen(nav: Nav) {
                 }
             }
         }
+        org.target?.let { id -> StoriaApp.store.character(id)?.let { c -> FolderDialog(c.folder, all.map { it.folder }.filter { it.isNotEmpty() }.distinct().sorted(), { org.target = null }) { f -> StoriaApp.store.save(c.copy(folder = f)); org.target = null } } }
         NoticeHost(notice)
     }
     if (aiDlg) AlertDialog(

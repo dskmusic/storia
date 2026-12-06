@@ -419,4 +419,11 @@
     <string name="threads_0_hint">Equilibrado, recomendado. 6 hilos para leer y escribir: el mejor equilibrio medido en un móvil de gama alta.</string>
     <string name="threads_1_hint">Lectura: 6 hilos para escribir y 8 para leer el prompt. Lee historias largas un 13 % más rápido, pero puede ir peor si el móvil está ocupado o caliente. Pruébalo y compara.</string>
     <string name="threads_2_hint">Estable: 4 hilos. Más lento, pero usa menos CPU: pruébalo si el móvil se calienta o se traba con otras apps.</string>
+    <string name="org_all">Todo</string>
+    <string name="org_fav">Favoritos</string>
+    <string name="fav_add">Añadir a favoritos</string>
+    <string name="fav_remove">Quitar de favoritos</string>
+    <string name="move_folder">Mover a carpeta…</string>
+    <string name="folder_name">Nombre de carpeta</string>
+    <string name="folder_none">Sin carpeta</string>
 </resources>

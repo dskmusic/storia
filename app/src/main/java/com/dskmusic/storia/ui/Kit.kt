@@ -1,5 +1,8 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Lock
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -283,4 +286,59 @@ fun SelectionBar(sel: Selection, visible: List<String>, onDelete: () -> Unit) {
         Button(onDelete, enabled = sel.ids.isNotEmpty(), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.delete)) }
         TextButton({ sel.clear() }) { Text(stringResource(R.string.cancel)) }
     }
+}
+
+/** Título de un elemento de lista; con candado vectorial delante si está protegido. */
+@Composable
+fun TitleLine(locked: Boolean, title: String, fav: Boolean = false) {
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        if (locked) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Lock, null, Modifier.padding(end = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        if (fav) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Star, null, Modifier.padding(end = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.tertiary)
+        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+/** Favoritos y carpetas: estado del filtro de una lista. [filter]: "" = todo, [FAV] = favoritos, otro = nombre de carpeta. */
+const val FAV = "★"
+class Org {
+    var filter by androidx.compose.runtime.mutableStateOf("")
+    /** Id del elemento al que se está poniendo carpeta. */
+    var target by androidx.compose.runtime.mutableStateOf<String?>(null)
+    fun match(fav: Boolean, folder: String) = when (filter) { "" -> true; FAV -> fav; else -> folder == filter }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun FolderBar(org: Org, folders: List<String>, anyFav: Boolean) {
+    androidx.compose.runtime.LaunchedEffect(folders, anyFav) {
+        if (org.filter == FAV && !anyFav || org.filter.isNotEmpty() && org.filter != FAV && org.filter !in folders) org.filter = ""
+    }
+    if (folders.isEmpty() && !anyFav) return
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.material3.FilterChip(org.filter.isEmpty(), { org.filter = "" }, { Text(stringResource(R.string.org_all)) })
+        if (anyFav) androidx.compose.material3.FilterChip(org.filter == FAV, { org.filter = if (org.filter == FAV) "" else FAV }, { Text(stringResource(R.string.org_fav)) },
+            leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Star, null, Modifier.size(16.dp)) })
+        folders.forEach { f -> androidx.compose.material3.FilterChip(org.filter == f, { org.filter = if (org.filter == f) "" else f }, { Text(f, maxLines = 1) },
+            leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Folder, null, Modifier.size(16.dp)) }) }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun FolderDialog(current: String, existing: List<String>, onDismiss: () -> Unit, onSet: (String) -> Unit) {
+    var name by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(current) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.move_folder)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.folder_name)) })
+                if (existing.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    existing.forEach { f -> androidx.compose.material3.AssistChip({ name = f }, { Text(f, maxLines = 1) }) }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton({ onSet(name.trim()) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { androidx.compose.material3.TextButton({ onSet("") }) { Text(stringResource(R.string.folder_none)) } },
+    )
 }

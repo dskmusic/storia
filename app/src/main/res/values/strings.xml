@@ -419,4 +419,11 @@
     <string name="threads_0_hint">Balanced, recommended. 6 threads for reading and writing: the best balance measured on a flagship phone.</string>
     <string name="threads_1_hint">Fast read: 6 threads to write, 8 to read the prompt. Reads long stories about 13% faster, but it can be worse if the phone is busy or hot. Try it and compare.</string>
     <string name="threads_2_hint">Stable: 4 threads. Slower, but uses less CPU: try it if the phone gets hot or other apps stutter.</string>
+    <string name="org_all">All</string>
+    <string name="org_fav">Favorites</string>
+    <string name="fav_add">Add to favorites</string>
+    <string name="fav_remove">Remove from favorites</string>
+    <string name="move_folder">Move to folder…</string>
+    <string name="folder_name">Folder name</string>
+    <string name="folder_none">No folder</string>
 </resources>

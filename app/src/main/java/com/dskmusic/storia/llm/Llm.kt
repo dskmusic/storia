@@ -26,7 +26,9 @@ object Llm {
 
     @Volatile private var loaded: String? = null
     /** Qwen3 1.7B es híbrido (piensa por defecto): se le cierra un bloque de razonamiento vacío para que escriba directo. El 4B Instruct-2507 no lo necesita. */
-    val noThink get() = loaded?.startsWith("qwen3-17b") == true
+    val noThink get() = loaded?.let { it.startsWith("qwen3-17b") || it.startsWith("qwen3-06b") } == true
+    /** Familia de plantilla del modelo cargado: "gemma", "llama" o "chatml". */
+    val family get() = when { loaded?.startsWith("gemma") == true -> "gemma"; loaded?.startsWith("llama") == true -> "llama"; else -> "chatml" }
     val isLoaded get() = loaded != null
 
     /** Carga el modelo elegido si no lo está ya. Devuelve null si todo va bien o el motivo del fallo. */
@@ -57,13 +59,34 @@ object Llm {
     }
 }
 
-/** Plantilla ChatML (Qwen3 Instruct-2507: sin modo "thinking"). */
+/** Plantilla de chat según el modelo cargado: ChatML (Qwen, Falcon-H1), Gemma o Llama 3. El BOS va en el texto porque se tokeniza sin tokens especiales automáticos. */
 object ChatML {
     class M(val role: String, val text: String)
 
-    fun build(msgs: List<M>): String = buildString {
-        for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")
-        append("<|im_start|>assistant\n")
-        if (Llm.noThink) append("<think>\n\n</think>\n\n")
+    fun build(msgs: List<M>): String = when (Llm.family) {
+        "gemma" -> buildString {
+            // Gemma no tiene rol "system": se antepone al primer mensaje del usuario
+            append("<bos>")
+            val sys = msgs.filter { it.role == "system" }.joinToString("\n\n") { it.text }
+            var first = true
+            for (m in msgs) {
+                if (m.role == "system") continue
+                append("<start_of_turn>").append(if (m.role == "assistant") "model" else "user").append('\n')
+                if (first && m.role == "user" && sys.isNotEmpty()) append(sys).append("\n\n")
+                first = false
+                append(m.text).append("<end_of_turn>\n")
+            }
+            append("<start_of_turn>model\n")
+        }
+        "llama" -> buildString {
+            append("<|begin_of_text|>")
+            for (m in msgs) append("<|start_header_id|>").append(m.role).append("<|end_header_id|>\n\n").append(m.text).append("<|eot_id|>")
+            append("<|start_header_id|>assistant<|end_header_id|>\n\n")
+        }
+        else -> buildString {
+            for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")
+            append("<|im_start|>assistant\n")
+            if (Llm.noThink) append("<think>\n\n</think>\n\n")
+        }
     }
 }

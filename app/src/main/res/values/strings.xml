@@ -89,7 +89,7 @@
     <string name="start_story">Create world and start</string>
     <string name="creating_world">Creating the world…</string>
     <string name="story_free">Or write what you do…</string>
-    <string name="make_cover">Draw cover</string>
+    <string name="make_cover">Generate cover</string>
     <string name="tap_portrait">Tap a face to draw their portrait.</string>
     <string name="g_fantasy">Fantasy</string>
     <string name="g_scifi">Sci-fi</string>

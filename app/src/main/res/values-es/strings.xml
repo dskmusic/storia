@@ -89,7 +89,7 @@
     <string name="start_story">Crear mundo y empezar</string>
     <string name="creating_world">Creando el mundo…</string>
     <string name="story_free">O escribe lo que haces…</string>
-    <string name="make_cover">Dibujar portada</string>
+    <string name="make_cover">Generar portada</string>
     <string name="tap_portrait">Toca una cara para dibujar su retrato.</string>
     <string name="g_fantasy">Fantasía</string>
     <string name="g_scifi">Ciencia ficción</string>

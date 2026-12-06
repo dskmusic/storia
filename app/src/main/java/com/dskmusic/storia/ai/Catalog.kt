@@ -52,7 +52,7 @@ object Catalog {
     val groups = listOf(LLM, TTS, GEN, FACES, PROMPT)
 
     /** Modelo por defecto de cada función (el más ligero). */
-    private val defaults = mapOf(LLM to "qwen3-4b-q40", TTS to "supertonic3", GEN to "sdxs-fp16", FACES to "faceswap", PROMPT to "magicprompt")
+    private val defaults = mapOf(LLM to "qwen3-17b-q40", TTS to "supertonic3", GEN to "sdxs-fp16", FACES to "faceswap", PROMPT to "magicprompt")
 
     fun load(ctx: Context): List<ModelDef> =
         Json { ignoreUnknownKeys = true }

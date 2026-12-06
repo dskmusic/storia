@@ -30,7 +30,6 @@ const llama_vocab *g_vocab = nullptr;
 // para que estas no borren el prefijo de la principal y no haya que releerlo entero en el siguiente turno.
 std::vector<llama_token> g_slot[2];
 std::atomic<bool> g_cancel{false};
-static int unpinAll();
 std::mutex g_mu;
 bool g_backends = false;
 
@@ -129,8 +128,6 @@ JNIEXPORT void JNICALL Java_com_dskmusic_storia_llm_Llm_nativeFree(JNIEnv *, job
 
 JNIEXPORT void JNICALL Java_com_dskmusic_storia_llm_Llm_nativeCancel(JNIEnv *, jobject) { g_cancel = true; }
 
-JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeUnpin(JNIEnv *, jobject) { return unpinAll(); }
-
 JNIEXPORT void JNICALL Java_com_dskmusic_storia_llm_Llm_nativeResetCache(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lk(g_mu);
     if (g_ctx) llama_memory_clear(llama_get_memory(g_ctx), true);
@@ -160,6 +157,8 @@ static int unpinAll() {
     }
     return fixed;
 }
+
+JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeUnpin(JNIEnv *, jobject) { return unpinAll(); }
 
 // diagnóstico de rendimiento: fallos de página mayores del proceso (si suben mucho, el modelo se está reexpulsando de la RAM) y carga del sistema
 static long majFaults() { long v = 0; FILE* f = fopen("/proc/self/stat", "r"); if (!f) return 0; char buf[1024]; if (fgets(buf, sizeof buf, f)) { char* p = strrchr(buf, ')'); if (p) { int i = 0; char* tok = strtok(p + 2, " "); while (tok && ++i < 10) tok = strtok(nullptr, " "); if (tok) v = atol(tok); } } fclose(f); return v; }

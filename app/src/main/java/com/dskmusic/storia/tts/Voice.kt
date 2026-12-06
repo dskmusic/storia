@@ -71,6 +71,12 @@ object Voice {
         return OfflineTts(config = OfflineTtsConfig(model = model)).also { tts = it; ttsKey = key }
     }
 
+    /** Voces distintas que ofrece el modelo de voz elegido por idioma y género (Supertonic 5, Kokoro 5 en inglés y 1 en español, Piper 1). */
+    fun count(lang: String): Int = when (StoriaApp.models.selected(Catalog.TTS)?.engine) { "kokoro" -> if (lang == "es") 1 else 5; "piper" -> 1; else -> 5 }
+
+    /** Frase corta para probar una voz. */
+    fun sample(lang: String) = if (lang == "es") "Hola, así suena mi voz." else "Hello, this is how my voice sounds."
+
     /** Voz real del motor para la voz abstracta [sid] (0-4 femeninas, 5-9 masculinas) en el idioma [lang]. */
     private fun realSid(e: OfflineTts, sid: Int, lang: String): Int {
         val fem = sid < 5

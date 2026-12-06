@@ -5,7 +5,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
@@ -23,6 +25,7 @@ import com.dskmusic.storia.ai.Catalog
 import com.dskmusic.storia.ai.ImageGen
 import com.dskmusic.storia.ai.ImgReq
 import com.dskmusic.storia.llm.*
+import com.dskmusic.storia.tts.Speaker
 import com.dskmusic.storia.tts.Voice
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +74,7 @@ fun PerfScreen(nav: Nav) {
     var status by remember { mutableStateOf("") }
     var sample by remember { mutableStateOf("") }
     var sampleImg by remember { mutableStateOf<File?>(null) }
+    var sampleWav by remember { mutableStateOf<File?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     val group = when (kind) { "text" -> Catalog.LLM; "image" -> Catalog.GEN; else -> Catalog.TTS }
     val ready = mm.variants(group).filter { mm.isReady(it.id) }
@@ -82,7 +86,7 @@ fun PerfScreen(nav: Nav) {
         val prev = StoriaApp.prefs.model(group)
         running = true
         job = scope.launch {
-            Telemetry.benchmarking = true; sample = ""; sampleImg = null
+            Telemetry.benchmarking = true; sample = ""; sampleImg = null; sampleWav = null; Speaker.stop()
             try {
                 StoriaApp.prefs.setModel(group, def.id)
                 val n = if (kind == "text") 3 else if (kind == "image") 2 else 3
@@ -104,10 +108,10 @@ fun PerfScreen(nav: Nav) {
                         else -> Resident.lock.withLock {
                             Resident.prepare(ctx, Resident.Kind.TTS)
                             if (i == 0) Voice.release()
-                            val tmp = File(ctx.cacheDir, "bench.wav"); val t0 = System.currentTimeMillis()
+                            val tmp = File(ctx.cacheDir, "bench_voice.wav"); val t0 = System.currentTimeMillis()
                             withContext(Dispatchers.Default) { Voice.say(ctx, listOf((if (def.langs == listOf("es")) BENCH_VOICE_ES else BENCH_VOICE) to Voice.sid("f", 0)), if (def.langs == listOf("es")) "es" else "en", tmp, false) }
                             Telemetry.add(Run(System.currentTimeMillis(), "voice", def.id, true, totalMs = System.currentTimeMillis() - t0, threads = StoriaApp.prefs.threadMode, perf = StoriaApp.prefs.perfMode))
-                            tmp.delete()
+                            if (tmp.isFile) sampleWav = tmp
                         }
                     }
                 }
@@ -170,6 +174,12 @@ fun PerfScreen(nav: Nav) {
                 if (sample.isNotEmpty()) {
                     Text(stringResource(R.string.perf_sample), style = MaterialTheme.typography.titleSmall)
                     Box(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) { SelectionContainer { Text(sample, style = MaterialTheme.typography.bodyMedium) } }
+                }
+                sampleWav?.let { w ->
+                    val playing = Speaker.playing == "bench"
+                    OutlinedButton({ if (playing) Speaker.stop() else { Speaker.stop(); Speaker.speak(ctx, "bench", emptyList(), "en", w) {} } }, Modifier.fillMaxWidth()) {
+                        Icon(if (playing) Icons.Default.Stop else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(stringResource(if (playing) R.string.stop else R.string.listen), Modifier.padding(start = 6.dp))
+                    }
                 }
                 sampleImg?.let { f -> rememberImage(f, 768, StoriaApp.imageStamp.toLong())?.let { Image(it, null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) } }
             }

@@ -9,8 +9,8 @@ import java.util.Locale
  * moderador completo; la app ofrece además "Reportar contenido" y avisa de los usos prohibidos de las licencias de los modelos.
  */
 object PromptFilter {
-    private val minors = Regex("")
-    private val sexual = Regex("")
+    private val minors = Regex("sensura")
+    private val sexual = Regex("sensura")
 
     /** Minúsculas y sin acentos ("niño" → "nino"), para que el filtro no se esquive con tildes. */
     private fun norm(s: String): String =

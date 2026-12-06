@@ -39,7 +39,6 @@ object Report {
     private fun logLines(): String = runCatching {
         val proc = ProcessBuilder("logcat", "-d", "-v", "time", "-s", "Storia:I").redirectErrorStream(true).start()
         val lines = proc.inputStream.bufferedReader().readLines().filter { it.contains("gen[") || it.contains("llm load") || it.contains("perf:") || it.contains("hilos") }
-        lines.takeLast(25).joinToString("
-").ifEmpty { "(no data yet)" }
+        lines.takeLast(25).joinToString("\n").ifEmpty { "(no data yet)" }
     }.getOrDefault("(log not available)")
 }

@@ -195,12 +195,14 @@ object StoryRunner {
         drafting[key] = true
         scope.launch {
             try {
-                // portada sin pasar por la IA (tarda lo que tarda la imagen): descripción visual en inglés del primer episodio si el narrador la escribió; si no, título + primeras frases
+                // portada sin pasar por la IA (tarda lo que tarda la imagen): descripción visual en inglés del primer episodio si el narrador la escribió; si no, primeras frases (sin título)
                 val ep = s.turns.firstOrNull()
-                val p = ep?.imgPrompt?.trim().orEmpty().ifBlank {
-                    "${s.title}, " + (ep?.narration?.trim().orEmpty().ifBlank { s.setting }).split(Regex("(?<=[.!?…])\\s+")).take(2).joinToString(" ").take(220)
+                // sin título ni la palabra "cover": el generador de imágenes (SDXS) escribe texto ilegible si los ve
+                val raw = ep?.imgPrompt?.trim().orEmpty().ifBlank {
+                    (ep?.narration?.trim().orEmpty().ifBlank { s.setting }).split(Regex("(?<=[.!?…])\\s+")).take(2).joinToString(" ").take(220)
                 }
-                enqueue(ctx, storyId, key, ImageGen.compose("book cover illustration, $p"), newSeed(), "cover.jpg") { name ->
+                val p = raw.replace(Regex("(?i)\\b(?:(?:book\\s+)?cover|title|text|caption|poster|logo|letter(?:s|ing)?|typography|words?|writing|sign(?:age)?)\\b"), "").replace(Regex("\\s{2,}"), " ").trim()
+                enqueue(ctx, storyId, key, ImageGen.compose("wide cinematic illustration, $p"), newSeed(), "cover.jpg") { name ->
                     st.story(storyId)?.let { cur -> st.save(cur.copy(cover = name)) }
                 }
             } catch (e: CancellationException) { throw e

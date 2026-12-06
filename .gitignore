@@ -111,3 +111,6 @@ replay_pid*
 PROGRESO.md
 _research/
 _backup_api36/
+
+# Prompts por defecto (documento local)
+PROMPTS_DEFAULT.md

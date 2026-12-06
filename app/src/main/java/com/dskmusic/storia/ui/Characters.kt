@@ -179,16 +179,19 @@ fun CharEditScreen(id: String?, nav: Nav) {
                 // voz: 5 por género, con prueba
                 Text(stringResource(R.string.char_voice), style = MaterialTheme.typography.labelLarge)
                 Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (0..4).forEach { v -> FilterChip(voice == v, { voice = v }, { Text(stringResource(R.string.voice_n, v + 1)) }) }
                     val k = "sample"
-                    val playing = Speaker.playing == k || Speaker.preparing == k
-                    OutlinedButton({
+                    // frases de muestra ya grabadas (assets/voices): suenan al instante y sin el modelo de voz
+                    fun sample() {
+                        val sid = Voice.sid(gender, voice)
                         val l = Lang.code(lang)
-                        val txt = if (l == "es") "Hola, soy ${name.ifBlank { "tu personaje" }}. Así sueno cuando hablo contigo." else "Hello, I'm ${name.ifBlank { "your character" }}. This is how I sound when I talk to you."
-                        val f = java.io.File(ctx.cacheDir, "voice_sample_${gender}_${voice}_$l.wav")
-                        f.delete()
-                        if (!Speaker.speak(ctx, k, listOf(txt to Voice.sid(gender, voice)), l, f) {}) needGroup = Catalog.TTS
-                    }) { Icon(if (playing) Icons.Default.Stop else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(stringResource(R.string.listen), Modifier.padding(start = 4.dp), maxLines = 1) }
+                        val f = java.io.File(ctx.cacheDir, "voice_sample_${l}_$sid.wav")
+                        if (!f.isFile) runCatching { ctx.assets.open("voices/${l}_$sid.wav").use { i -> f.outputStream().use { o -> i.copyTo(o) } } }
+                        Speaker.stop()
+                        Speaker.speak(ctx, k, emptyList(), l, f) {}
+                    }
+                    (0..4).forEach { v -> FilterChip(voice == v, { voice = v; Speaker.stop(); sample() }, { Text(stringResource(R.string.voice_n, v + 1)) }) }
+                    val playing = Speaker.playing == k || Speaker.preparing == k
+                    OutlinedButton({ if (playing) Speaker.stop() else sample() }) { Icon(if (playing) Icons.Default.Stop else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(stringResource(R.string.listen), Modifier.padding(start = 4.dp), maxLines = 1) }
                 }
                 // retrato
                 Text(stringResource(R.string.char_portrait), style = MaterialTheme.typography.labelLarge)

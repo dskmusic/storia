@@ -114,6 +114,8 @@ object StoryRunner {
     val live = mutableStateMapOf<String, String>()
     /** Qué hace la IA en este turno: 0 leyendo la historia, 1 narrando, 2 preparando opciones, 3 últimos detalles, 4 resumiendo. */
     val phase = mutableStateMapOf<String, Int>()
+    /** % de la historia ya leída por la IA en la fase 0 (0 = sin dato). */
+    val readPct = mutableStateMapOf<String, Int>()
     val errors = mutableStateMapOf<String, String>()
     val drafting = mutableStateMapOf<String, Boolean>()
     private val jobs = HashMap<String, Job>()
@@ -132,7 +134,7 @@ object StoryRunner {
         val t0 = System.currentTimeMillis()
         jobs[storyId] = scope.launch {
             try {
-                val r = Engine.turn(ctx.applicationContext, story, action.trim(), { phase[storyId] = it }) { live[storyId] = it }
+                val r = Engine.turn(ctx.applicationContext, story, action.trim(), { phase[storyId] = it }, { readPct[storyId] = it }) { live[storyId] = it }
                 val fresh = st.story(storyId) ?: return@launch
                 val s2 = r.story.copy(turns = fresh.turns + r.turn.copy(ms = System.currentTimeMillis() - t0))
                 st.save(s2)
@@ -143,7 +145,7 @@ object StoryRunner {
             } catch (e: Throwable) {
                 android.util.Log.e("Storia", "story turn failed", e)
                 errors[storyId] = aiMessage(ctx, e)
-            } finally { live.remove(storyId); phase.remove(storyId); jobs.remove(storyId); Timers.stop("$storyId:turn") }
+            } finally { live.remove(storyId); phase.remove(storyId); readPct.remove(storyId); jobs.remove(storyId); Timers.stop("$storyId:turn") }
         }
     }
 

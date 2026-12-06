@@ -139,7 +139,7 @@ JNIEXPORT jint JNICALL Java_com_dskmusic_storia_llm_Llm_nativeCount(JNIEnv *env,
 // Devuelve el texto generado (UTF-8) o null si falló; "" si se canceló sin texto.
 JNIEXPORT jbyteArray JNICALL
 Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray prompt, jbyteArray grammar, jint maxTokens,
-                                                  jfloat temp, jfloat topP, jfloat repeat, jint seed, jint slotArg, jobject cb) {
+                                                  jfloat temp, jfloat topP, jfloat repeat, jint seed, jint slotArg, jobject cb, jobject prog) {
     std::lock_guard<std::mutex> lk(g_mu);
     if (!g_ctx) return nullptr;
     g_cancel = false;
@@ -147,6 +147,7 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
     std::vector<llama_token> &cached = g_slot[slot];
     jclass cls = env->GetObjectClass(cb);
     jmethodID onText = env->GetMethodID(cls, "onText", "([B)Z");
+    jmethodID onProg = prog ? env->GetMethodID(env->GetObjectClass(prog), "onProgress", "(II)V") : nullptr;
     std::string ptxt = toStr(env, prompt), gram = toStr(env, grammar);
 
     // --- tokenizar y reutilizar el prefijo común del KV-cache ---
@@ -176,8 +177,9 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
     auto tNow = []() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
     const double t0 = tNow();
     const size_t newToks = toks.size() - common;
-    const size_t chunk = 512;   // el abort_callback corta también a mitad de un lote; tras cancelar se conserva lo ya leído
+    const size_t chunk = 256;   // el abort_callback corta también a mitad de un lote; tras cancelar se conserva lo ya leído
     auto dropPartial = [&]() { llama_memory_seq_rm(mem, slot, (llama_pos) cached.size(), -1); };
+    if (onProg) env->CallVoidMethod(prog, onProg, 0, (jint) newToks);
     for (size_t i = common; i < toks.size(); i += chunk) {
         if (g_cancel) { dropPartial(); return toBytes(env, ""); }
         size_t m = std::min(chunk, toks.size() - i);
@@ -187,6 +189,7 @@ Java_com_dskmusic_storia_llm_Llm_nativeGenerate(JNIEnv *env, jobject, jbyteArray
             LOGE("decode(prompt) falló"); return nullptr;
         }
         cached.insert(cached.end(), toks.begin() + (long) i, toks.begin() + (long) (i + m));
+        if (onProg) { env->CallVoidMethod(prog, onProg, (jint) (i + m - common), (jint) newToks); if (env->ExceptionCheck()) env->ExceptionClear(); }
     }
 
     const double t1 = tNow();

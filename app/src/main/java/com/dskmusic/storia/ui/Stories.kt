@@ -249,7 +249,7 @@ fun PlayScreen(id: String, nav: Nav) {
                             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                                 Column(Modifier.weight(1f)) {
-                                    Text(stringResource(when (ph) { 1 -> R.string.st_ph1; 2 -> R.string.st_ph2; 3 -> R.string.st_ph3; 4 -> R.string.st_ph4; else -> R.string.st_ph0 }) + animatedDots(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(when (ph) { 1 -> R.string.st_ph1; 2 -> R.string.st_ph2; 3 -> R.string.st_ph3; 4 -> R.string.st_ph4; else -> R.string.st_ph0 }) + (if (ph == 0) StoryRunner.readPct[id]?.takeIf { it in 1..99 }?.let { " $it %" }.orEmpty() else "") + animatedDots(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     Text(stringResource(if (story.turns.isEmpty()) R.string.st_start_hint else R.string.st_stop_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 LiveTimer(key = "$id:turn")

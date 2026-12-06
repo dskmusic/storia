@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include <cstdio>
+#include <cctype>
 #include <sched.h>
 #include <dirent.h>
 #include <unistd.h>

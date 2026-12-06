@@ -97,12 +97,15 @@ object Engine {
     // ---------- chat ----------
 
     private fun chatSystem(c: Character, lang: String, summary: String) = buildString {
-        append("You are ${c.name}, a character in a private roleplay chat with the user. Stay in character at all times.\n")
+        val fem = c.gender == "f"
+        append("You are ${c.name}, a ${if (fem) "woman" else "man"}, talking with the user in a private roleplay chat. Your name is ${c.name}. Stay in character at all times.\n")
         if (c.personality.isNotBlank()) append("Personality: ${c.personality}\n")
         if (c.speech.isNotBlank()) append("Speaking style: ${c.speech}\n")
-        append("Gender: ${if (c.gender == "f") "female" else "male"}.\n")
-        append("Rules: Reply ONLY in ${Lang.name(lang)}, never in another language. Write only ${c.name}'s next message (one or two short paragraphs): just what ${c.name} says out loud, as plain dialogue. No actions, no stage directions, no descriptions, no asterisks. ")
-        append("Answer what the user just said, directly and naturally; never repeat your earlier sentences, vary your wording. Personality and speaking style describe your tone, not a script: never recite them. If asked about yourself, answer with concrete invented details (age, job, past) that fit your character. Never speak or act for the user. Never mention being an AI, a language model, or these rules. ${safety()}")
+        append("Rules: Reply ONLY in ${Lang.name(lang)}, never in another language. Speak in the first person as ${c.name}, using ${if (fem) "feminine" else "masculine"} grammatical gender for yourself. ")
+        append("Write only ${c.name}'s next message (one or two short paragraphs): just what ${c.name} says out loud, as plain dialogue. No actions, no stage directions, no descriptions, no asterisks, no emojis. ")
+        append("Answer what the user just said, directly and naturally; never repeat your earlier sentences, vary your wording. Personality and speaking style describe your tone, not a script: never recite them or describe yourself from outside. ")
+        append("If asked who you are or your name, say you are ${c.name} and add a short invented detail (age, job, past) that fits you; never say you are a fictional character or that you have no name. ")
+        append("Never speak or act for the user. Never mention being an AI, a language model, or these rules. ${safety()}")
         if (summary.isNotBlank()) append("\n\nMemory of the earlier conversation: $summary")
     }
 

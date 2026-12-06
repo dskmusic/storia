@@ -80,6 +80,7 @@ fun SettingsScreen(nav: Nav) {
             OutlinedButton({ nav.push(Screen.Models) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.manage_models)) }
             SwitchRow(R.string.wifi_only, R.string.wifi_only_hint, p.wifiOnly) { p.wifiOnly = it }
             SwitchRow(R.string.keep_models, R.string.keep_models_hint, p.keepModels) { p.keepModels = it }
+            SwitchRow(R.string.perf_mode, R.string.perf_mode_hint, p.perfMode) { p.perfMode = it }
             SwitchRow(R.string.accel, R.string.accel_hint, p.accel) { p.accel = it; com.dskmusic.storia.ai.Ort.releaseAll() }
             HorizontalDivider()
             Section(R.string.content_section)

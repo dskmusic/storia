@@ -410,4 +410,6 @@
     <string name="speed_3">Speed: very fast</string>
     <string name="badge_hybrid">hybrid</string>
     <string name="badge_transformer">transformer</string>
+    <string name="perf_mode">Performance mode</string>
+    <string name="perf_mode_hint">While the AI works, raises the priority of the model threads and asks Android not to lower the CPU speed. Turn it off to compare.</string>
 </resources>

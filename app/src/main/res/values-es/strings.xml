@@ -410,4 +410,6 @@
     <string name="speed_3">Velocidad: muy rápida</string>
     <string name="badge_hybrid">híbrido</string>
     <string name="badge_transformer">transformer</string>
+    <string name="perf_mode">Modo rendimiento</string>
+    <string name="perf_mode_hint">Mientras la IA trabaja, sube la prioridad de los hilos del modelo y pide a Android que no baje la velocidad de la CPU. Desactívalo para comparar.</string>
 </resources>

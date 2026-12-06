@@ -65,7 +65,8 @@ object Engine {
             val err = withContext(Dispatchers.Default) { try { Llm.ensure(app) } catch (e: OutOfMemoryError) { Resident.releaseAll(); "oom" } }
             if (err != null) throw AiException(if (err == "model") R.string.err_model_missing else R.string.err_memory)
             BusyService.start(app, R.string.busy_text)
-            try { block() } finally { BusyService.stop(app) }
+            val perf = if (StoriaApp.prefs.perfMode) runCatching { Perf.start(app) }.getOrNull() else null
+            try { block() } finally { perf?.stop(); BusyService.stop(app) }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.filled.Person
@@ -143,7 +144,10 @@ fun StoryNewScreen(nav: Nav) {
                     if (genre == CUSTOM) OutlinedTextField(customGenre, { customGenre = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.genre_custom_hint)) })
                 }
                 Box(Modifier.onGloballyPositioned { premiseY = it.positionInParent().y.toInt() }) { SectionCard(R.string.story_idea, Icons.Default.AutoStories) {
-                    OutlinedTextField(idea, { idea = it.take(600) }, Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.story_idea_hint)) })
+                    Box(Modifier.fillMaxWidth()) {
+                        OutlinedTextField(idea, { idea = it.take(600) }, Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.story_idea_hint)) })
+                        if (idea.isNotEmpty()) IconButton({ idea = "" }, Modifier.align(Alignment.TopEnd).size(40.dp)) { Icon(Icons.Default.Close, stringResource(R.string.clear), Modifier.size(18.dp)) }
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton({
                             if (!Engine.llmReady()) { needModel = true; return@OutlinedButton }

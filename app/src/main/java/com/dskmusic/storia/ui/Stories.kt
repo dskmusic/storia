@@ -1,5 +1,8 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Edit
@@ -79,6 +82,24 @@ fun StoryNewScreen(nav: Nav) {
     var customGenre by remember { mutableStateOf("") }
     val genreText = if (genre == CUSTOM) customGenre.trim() else genres.getOrNull(genre).orEmpty()
     var narrator by remember { mutableStateOf("f") }
+    // protagonista y opciones avanzadas (opcionales)
+    var pg by remember { mutableStateOf(5) }          // 0 f, 1 m, 2 no binario, 3 fluido, 4 otro, 5 sorpréndeme
+    var pgText by remember { mutableStateOf("") }
+    var pname by remember { mutableStateOf("") }
+    var others by remember { mutableStateOf("") }
+    var adv by remember { mutableStateOf(false) }
+    var complexity by remember { mutableStateOf(1) }
+    var length by remember { mutableStateOf(1) }
+    var difficulty by remember { mutableStateOf(1) }
+    var pace by remember { mutableStateOf(1) }
+    var person by remember { mutableStateOf(0) }       // 0 primera, 1 tercera, 2 sorpréndeme
+    fun buildOpts() = com.dskmusic.storia.data.StoryOpts(
+        pgender = when (pg) { 0 -> "f"; 1 -> "m"; 2 -> "nb"; 3 -> "fl"; 4 -> pgText.trim().take(40).let { if (it.isBlank()) "" else "x:$it" }; else -> "" },
+        pname = pname.trim().take(30),
+        others = others.split(",").map { it.trim().take(30) }.filter { it.isNotEmpty() }.take(4),
+        complexity = complexity, length = length, difficulty = difficulty, pace = pace,
+        person = when (person) { 0 -> "1"; 1 -> "3"; else -> "?" },
+    )
     var needModel by remember { mutableStateOf(false) }
     val lang = Lang.code()
     val busy = Creator.storyActive
@@ -91,6 +112,7 @@ fun StoryNewScreen(nav: Nav) {
     Box(Modifier.fillMaxSize()) {
         Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
             Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ModelPicker()
                 SectionCard(R.string.story_genre, Icons.Default.Category) {
                     genres.indices.chunked(2).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,10 +151,27 @@ fun StoryNewScreen(nav: Nav) {
                         FilterChip(narrator == "m", { narrator = "m" }, { Text(stringResource(R.string.gender_m)) })
                     }
                 }
+                SectionCard(R.string.sec_protagonist, Icons.Default.Person) {
+                    ChoiceRow(null, listOf(R.string.pg_f, R.string.pg_m, R.string.pg_nb, R.string.pg_fl, R.string.pg_other, R.string.pg_surprise), pg) { pg = it }
+                    if (pg == 4) OutlinedTextField(pgText, { pgText = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.pg_other_hint)) })
+                    OutlinedTextField(pname, { pname = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.pname_hint)) })
+                    OutlinedTextField(others, { others = it.take(120) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.others_hint)) })
+                }
+                TextButton({ adv = !adv }, Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Tune, null, Modifier.size(18.dp)); Text(stringResource(R.string.adv_title), Modifier.padding(horizontal = 8.dp))
+                    Icon(if (adv) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, Modifier.size(20.dp))
+                }
+                if (adv) SectionCard(R.string.adv_title, Icons.Default.Tune) {
+                    ChoiceRow(R.string.adv_complexity, listOf(R.string.c_simple, R.string.c_normal, R.string.c_complex), complexity) { complexity = it }
+                    ChoiceRow(R.string.adv_length, listOf(R.string.l_short, R.string.l_medium, R.string.l_long), length) { length = it }
+                    ChoiceRow(R.string.adv_difficulty, listOf(R.string.d_easy, R.string.d_normal, R.string.d_hard), difficulty) { difficulty = it }
+                    ChoiceRow(R.string.adv_pace, listOf(R.string.pace_calm, R.string.pace_normal, R.string.pace_fast), pace) { pace = it }
+                    ChoiceRow(R.string.adv_person, listOf(R.string.p_first, R.string.p_third, R.string.pg_surprise), person) { person = it }
+                }
                 Button({
                     if (!Engine.llmReady()) { needModel = true; return@Button }
                     if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(idea + " " + genreText)) { notice.show(ctx.getString(R.string.err_minors), false); return@Button }
-                    Creator.story(ctx, idea, genreText, lang, narrator)
+                    Creator.story(ctx, idea, genreText, lang, narrator, buildOpts())
                 }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp), enabled = idea.isNotBlank() && !busy) {
                     Text(stringResource(if (busy) R.string.creating_world else R.string.start_story), style = MaterialTheme.typography.titleMedium)
                 }

@@ -108,6 +108,7 @@ private fun ModelCard(def: ModelDef, download: (String) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("${def.name} · ${stringResource(tierLabel(def.tier))}" + (if (def.group == Catalog.LLM) " · " + def.langs.joinToString("/") { it.uppercase() } else ""), style = MaterialTheme.typography.titleSmall)
                     Text("${sizeText(def.totalSize)} · ${def.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (def.group == Catalog.LLM) modelDesc(def.id)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             }
             val ram = deviceRamGb()
@@ -178,12 +179,7 @@ fun NeedModelDialog(group: String, onDismiss: () -> Unit, onManage: () -> Unit, 
 }
 
 /** Descarga de la RAM todos los modelos si no hay un trabajo de IA en marcha (true si lo hizo). */
-private fun freeModels(): Boolean {
-    val l = com.dskmusic.storia.llm.Resident.lock
-    if (!l.tryLock()) return false
-    try { com.dskmusic.storia.llm.Resident.releaseAll() } finally { l.unlock() }
-    return true
-}
+private fun freeModels(): Boolean = com.dskmusic.storia.llm.Resident.tryReleaseAll()
 
 /** Opción temporal de pruebas: libera los modelos de la memoria y muestra la RAM libre. */
 @Composable

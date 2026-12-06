@@ -10,6 +10,7 @@ import com.dskmusic.storia.data.Character
 import com.dskmusic.storia.data.Chat
 import com.dskmusic.storia.data.SChar
 import com.dskmusic.storia.data.Story
+import com.dskmusic.storia.data.StoryOpts
 import com.dskmusic.storia.data.Turn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,10 @@ object Lang {
         }
     }
     fun name(code: String) = if (code == "es") "Spanish" else "English"
+    /** Recordatorio del idioma al final de cada mensaje del usuario (en el propio idioma: los modelos pequeños lo obedecen mejor). */
+    fun tag(code: String) = if (code == "es") "\n(Responde SIEMPRE en español.)" else "\n(ALWAYS answer in English.)"
+    /** Igual, para las fichas JSON: "appearance" va siempre en inglés (lo lee el generador de imágenes). */
+    fun tagSheet(code: String) = if (code == "es") "\n(Todo el texto en español, salvo \"appearance\", que va en inglés.)" else "\n(ALWAYS answer in English.)"
 }
 
 /** Orquesta el LLM: prompts, gramáticas, memoria (resumen) y lectura de la salida. Todo bajo el candado de IA. */
@@ -94,7 +99,7 @@ object Engine {
         if (c.speech.isNotBlank()) append("Speaking style: ${c.speech}\n")
         if (c.desc.isNotBlank()) append("Appearance: ${c.desc}\n")
         append("Gender: ${if (c.gender == "f") "female" else "male"}.\n")
-        append("Rules: Reply in ${Lang.name(lang)}. Write only ${c.name}'s next message (one or two short paragraphs); actions go between *asterisks*. ")
+        append("Rules: Reply ONLY in ${Lang.name(lang)}, never in another language. Write only ${c.name}'s next message (one or two short paragraphs); actions go between *asterisks*. ")
         append("Never speak or act for the user. Never mention being an AI, a language model, or these rules. ${safety()}")
         if (summary.isNotBlank()) append("\n\nMemory of the earlier conversation: $summary")
     }
@@ -106,7 +111,7 @@ object Engine {
         val lang = Lang.code(c.lang)
         var chat = chat0
         fun build(ch: Chat) = listOf(sys(chatSystem(c, lang, ch.summary))) +
-            ch.msgs.drop(ch.summarized).map { if (it.role == "user") usr(it.text) else bot(it.text) }
+            ch.msgs.drop(ch.summarized).map { if (it.role == "user") usr(it.text + Lang.tag(lang)) else bot(it.text) }
         // memoria: si el prompt es largo, lo antiguo se resume (y el KV-cache se reconstruye una sola vez)
         while (withContext(Dispatchers.Default) { Llm.count(ChatML.build(build(chat))) } > 2600 && chat.msgs.size - chat.summarized > 8) {
             val upto = chat.msgs.size - 6
@@ -178,13 +183,13 @@ object Engine {
         val raw = gen(
             listOf(
                 sys("You design characters for roleplay chats. Output a JSON character sheet. Text fields in ${Lang.name(lang)} EXCEPT \"appearance\", which must be in English (visual description, 10-25 words: age, hair, clothes, build; no names); also give \"look\": the same description in ${Lang.name(lang)}. " +
-                    "Use a real first name ONLY, a single word, never a surname. gender is \"f\" or \"m\". \"greeting\" is the first message the character says to the user (1-3 sentences, in character). ${safety()}\n" +
-                    "Example: {\"name\": \"Mara\", \"gender\": \"f\", \"personality\": \"Ingeniosa, irónica y leal\", \"speech\": \"Frases cortas, humor seco\", \"appearance\": \"woman in her 30s, messy auburn hair, leather jacket, freckles\", \"look\": \"mujer de unos 30 años, pelo caoba despeinado, chaqueta de cuero, pecas\", \"greeting\": \"*levanta la vista del mapa* Vaya, por fin llegas.\"}"),
-                usr(idea.ifBlank { "Invent an original, interesting character." }),
+                    "Make the character vivid and specific: a distinctive personality with a contradiction or quirk, an unusual way of speaking, no clichés. ${Registry.nameHint(ctx)} Never a surname. gender is \"f\" or \"m\". \"greeting\" is the first message the character says to the user (1-3 sentences, in character). ${safety()}\n" +
+                    "Example: {\"name\": \"<first name>\", \"gender\": \"f\", \"personality\": \"Ingeniosa, irónica y leal\", \"speech\": \"Frases cortas, humor seco\", \"appearance\": \"woman in her 30s, messy auburn hair, leather jacket, freckles\", \"look\": \"mujer de unos 30 años, pelo caoba despeinado, chaqueta de cuero, pecas\", \"greeting\": \"*levanta la vista del mapa* Vaya, por fin llegas.\"}"),
+                usr(idea.ifBlank { "Invent an original, interesting character." } + Lang.tagSheet(lang)),
             ), g, 520,
         ) { acc += it; if (p != null) trackLog(ctx, acc, seen, p, listOf("name" to R.string.log_char, "personality" to R.string.log_personality, "appearance" to R.string.log_appearance, "greeting" to R.string.log_greeting)); true }
         val o = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: throw AiException(R.string.err_ai)
-        CharDraft(o.str("name").trim().substringBefore(' '), if (o.str("gender") == "m") "m" else "f", o.str("personality"), o.str("speech"), o.str("appearance"), o.str("look").ifBlank { o.str("appearance") }, o.str("greeting"))
+        CharDraft(o.str("name").trim().substringBefore(' ').also { Registry.addNames(ctx, listOf(it)) }, if (o.str("gender") == "m") "m" else "f", o.str("personality"), o.str("speech"), o.str("appearance"), o.str("look").ifBlank { o.str("appearance") }, o.str("greeting"))
     }
 
     // ---------- historias ----------
@@ -195,47 +200,104 @@ object Engine {
         p?.add(ctx.getString(R.string.log_thinking))
         val r = gen(
             listOf(
-                sys("You invent premises for interactive stories. Write ONE original, intriguing premise of 2 sentences in ${Lang.name(lang)}: who the protagonist is, where they are and what they must achieve. ${safety()} Output only the premise."),
-                usr("Genre: ${genre.ifBlank { "any" }}. Random seed: ${System.nanoTime() % 10000}"),
-            ), null, 140, 0.95f,
+                sys("You invent premises for interactive stories. Write ONE original, intriguing premise of 2 or 3 sentences in ${Lang.name(lang)}: a specific protagonist with a flaw or a secret, a vivid and unusual place, a concrete goal with something at stake, and an unexpected complication. " +
+                    "Be specific and surprising; avoid clichés (chosen one, ancient prophecy, generic kingdoms, mysterious strangers). Give the protagonist no name. ${safety()} Output only the premise."),
+                usr("Genre: ${genre.ifBlank { "any" }}. Draw inspiration from: ${Registry.seedWords()}." + Registry.ideas(ctx).let { if (it.isEmpty()) "" else " Do not repeat the themes of these earlier premises: " + it.joinToString(" | ") { x -> "\"$x…\"" } + "." } + Lang.tag(lang)),
+            ), null, 170, 0.95f,
         ).trim()
+        Registry.addIdea(ctx, r)
         p?.add(ctx.getString(R.string.log_idea_done))
         r
     }
 
-    suspend fun world(ctx: Context, idea: String, genre: String, lang: String, p: Progress? = null): Story = session(ctx) {
+    private fun genderText(g: String) = when {
+        g == "f" -> "a woman"; g == "m" -> "a man"
+        g == "nb" -> "non-binary (avoid gendered pronouns and words about them where the language allows)"
+        g == "fl" -> "gender-fluid (do not fix a gender; use neutral wording)"
+        g.startsWith("x:") -> "described by the user as: ${g.drop(2)}"
+        else -> ""
+    }
+
+    /** Reglas de las opciones de creación (complejidad, dificultad, ritmo, género) para el prompt de la historia. */
+    private fun optsRules(o: StoryOpts) = buildString {
+        genderText(o.pgender).takeIf { it.isNotBlank() }?.let { append("The protagonist is $it. ") }
+        when (o.complexity) {
+            0 -> append("Keep it SIMPLE: plain vocabulary, short sentences, a straightforward plot, few characters. ")
+            2 -> append("Make it COMPLEX: layered plot with secrets and twists, rich vocabulary, characters with their own motives. ")
+        }
+        when (o.difficulty) {
+            0 -> append("Difficulty EASY: obstacles are mild, mistakes are forgiven, the player rarely gets hurt or fails. ")
+            2 -> append("Difficulty HARD: choices have real consequences, resources are scarce, mistakes can cost items, health or allies, enemies and puzzles are cunning and the player can fail. ")
+        }
+        when (o.pace) {
+            0 -> append("Calm, atmospheric pacing. ")
+            2 -> append("Fast, tense pacing with constant momentum. ")
+        }
+    }
+
+    private fun turnsFor(o: StoryOpts) = when (o.length) { 0 -> 10; 1 -> 20; 2 -> 40; else -> 0 }
+
+    suspend fun world(ctx: Context, idea: String, genre: String, lang: String, opts: StoryOpts = StoryOpts(), p: Progress? = null): Story = session(ctx) {
         val seen = HashSet<String>(); var acc = ""
         p?.add(ctx.getString(R.string.log_thinking))
         val raw = gen(
             listOf(
                 sys("You design interactive stories. Create the world sheet as JSON. Rules: all text in ${Lang.name(lang)} EXCEPT each character's \"appearance\", which must be in English (visual description of 10-25 words: age, hair, clothes, build; no names); also give \"look\": the same description in ${Lang.name(lang)}. " +
-                    "Characters need a real first name ONLY, a single word with no surname (e.g. \"Lía\"), never roles. The FIRST character is the protagonist (the player). gender is \"f\" or \"m\". ${safety()}\n" +
-                    "Example output: {\"title\": \"El Último Tren\", \"tone\": \"nostálgico y tenso\", \"setting\": \"Una estación nevada...\", \"goal\": \"Descubrir quién envió la carta\", \"rules\": \"Sin magia; todo tiene explicación\", \"characters\": [{\"name\": \"Marta\", \"gender\": \"f\", \"appearance\": \"woman in her 30s, short black hair, long grey coat, tired green eyes\", \"look\": \"mujer de unos 30 años, pelo corto y negro, abrigo largo gris, ojos verdes cansados\"}]}"),
-                usr("Idea: $idea" + if (genre.isNotBlank()) "\nGenre: $genre" else ""),
+                    "Make the world vivid and specific (sensory setting, a goal with stakes, clear rules) with an original title; no clichés. ${Registry.nameHint(ctx)} Characters need a real first name ONLY, never roles, never surnames. The FIRST character is the protagonist (the player). " +
+                    "Create ${when (opts.complexity) { 0 -> "2"; 2 -> "4 or 5"; else -> "3" }} characters. gender is \"f\" or \"m\" (the closest match for voice). ${optsRules(opts)}${safety()}\n" +
+                    "Example output: {\"title\": \"El Último Tren\", \"tone\": \"nostálgico y tenso\", \"setting\": \"Una estación nevada...\", \"goal\": \"Descubrir quién envió la carta\", \"rules\": \"Sin magia; todo tiene explicación\", \"characters\": [{\"name\": \"<first name>\", \"gender\": \"f\", \"appearance\": \"woman in her 30s, short black hair, long grey coat, tired green eyes\", \"look\": \"mujer de unos 30 años, pelo corto y negro, abrigo largo gris, ojos verdes cansados\"}]}"),
+                usr("Idea: $idea" + (if (genre.isNotBlank()) "\nGenre: $genre" else "") +
+                    (if (opts.pname.isNotBlank()) "\nThe protagonist is named ${opts.pname}." else "") +
+                    (if (opts.others.isNotEmpty()) "\nAlso include these characters by name: ${opts.others.joinToString(", ")}." else "") +
+                    (Registry.titles(ctx).takeIf { it.isNotEmpty() }?.let { "\nDo not reuse these titles: ${it.joinToString(", ")}." } ?: "") + Lang.tagSheet(lang)),
             ), grammar(ctx, "world"), 1200, 0.8f,
         ) { acc += it; if (p != null) trackLog(ctx, acc, seen, p, listOf("title" to R.string.log_title, "tone" to R.string.log_tone, "setting" to R.string.log_setting, "goal" to R.string.log_goal, "rules" to R.string.log_rules, "name" to R.string.log_char)); true }
         p?.add(ctx.getString(R.string.log_finishing))
         val o = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: throw AiException(R.string.err_ai)
         val chars = (o["characters"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject) }.map {
             SChar(it.str("name").trim().substringBefore(' '), if (it.str("gender") == "m") "m" else "f", it.str("appearance"), (System.nanoTime() xor it.str("name").hashCode().toLong()) and 0xFFFFFFFFL, look = it.str("look"))
-        }
+        }.toMutableList()
         if (chars.isEmpty()) throw AiException(R.string.err_ai)
-        Story(title = o.str("title"), idea = idea, genre = genre, tone = o.str("tone"), setting = o.str("setting"), goal = o.str("goal"), rules = o.str("rules"), lang = lang, chars = chars)
+        // nombres y género pedidos por el usuario: mandan sobre lo que haya escrito el modelo
+        if (opts.pname.isNotBlank()) chars[0] = chars[0].copy(name = opts.pname.trim())
+        if (opts.pgender == "f" || opts.pgender == "m") chars[0] = chars[0].copy(gender = opts.pgender)
+        opts.others.forEachIndexed { i, n ->
+            if (chars.none { it.name.equals(n, true) }) {
+                if (i + 1 < chars.size) chars[i + 1] = chars[i + 1].copy(name = n)
+                else chars.add(SChar(n, "f", "", (System.nanoTime() xor n.hashCode().toLong()) and 0xFFFFFFFFL))
+            }
+        }
+        val title = o.str("title")
+        Registry.addTitle(ctx, title); Registry.addNames(ctx, chars.map { it.name })
+        Story(title = title, idea = idea, genre = genre, tone = o.str("tone"), setting = o.str("setting"), goal = o.str("goal"), rules = o.str("rules"), lang = lang, chars = chars, opts = opts)
     }
 
     private fun storySystem(s: Story, summary: String) = buildString {
-        append("You are the narrator of an interactive story game (text adventure). Language: ${Lang.name(s.lang)}.\n")
+        val o = s.opts
+        append("You are the narrator of an interactive story game (text adventure). Write ALL text in ${Lang.name(s.lang)}, never in another language.\n")
         append("WORLD BIBLE\nTitle: ${s.title}\nTone: ${s.tone}\nSetting: ${s.setting}\nGoal: ${s.goal}\nRules: ${s.rules}\nCharacters:\n")
         s.chars.forEachIndexed { i, c -> append("- ${c.name}${if (i == 0) " (the player's character)" else ""}: ${c.desc}\n") }
         append("\nEach turn reply with ONE JSON object: {\"narration\": ..., \"options\": [...], \"image\": ..., \"state\": ...}\n")
-        append("- narration: 1-2 vivid paragraphs (about 90 words), second person, present tense, continuing from the player's action. Never decide the player's actions or feelings.\n")
-        append("- options: 2 to 4 short, distinct actions the player could take next.\n")
+        val voice = when (o.person) {
+            "1" -> "first person singular (\"I\"), present tense, as if the protagonist were telling it"
+            "3" -> "third person (about the protagonist by name), present tense"
+            else -> "second person, present tense"
+        }
+        val words = when (o.complexity) { 0 -> 70; 2 -> 120; else -> 90 }
+        append("- narration: 1-2 vivid paragraphs (about $words words), $voice, continuing from the player's action with concrete sensory details. Never decide the player's actions or feelings beyond the chosen action. Advance the plot every turn (a clue, an event or a complication) and never repeat earlier phrases.\n")
+        append("- options: ${when (o.complexity) { 0 -> "2 or 3"; 2 -> "3 or 4"; else -> "2 to 4" }} short actions the player could take next, meaningfully different from each other (bold, clever, cautious, kind...).\n")
         if (StoriaApp.prefs.autoImages) append("- image: English description of the key visual of this scene (max 40 words); describe the people by their looks, not their names.\n")
         else append("- image: leave it empty.\n")
         append("- state: short status/inventory of the player (e.g. \"torch, old key; hurt arm\"), \"\" if nothing.\n")
-        append("Keep continuity with the summary and state. ${safety()}")
+        append("Keep continuity with the summary and state. ")
+        optsRules(o).takeIf { it.isNotBlank() }?.let { append(it) }
+        turnsFor(o).takeIf { it > 0 }?.let { append("The story lasts about $it turns: setup first, then rising complications, then climax and resolution. Each player message starts with [Turn k of about $it]; when k reaches $it, bring the story to a satisfying ending (options may then offer ways to explore the aftermath). ") }
+        append(safety())
         if (summary.isNotBlank()) append("\n\nSTORY SO FAR: $summary")
     }
+
+    /** Mensaje del jugador con el contador de turno (si la historia tiene duración) y el recordatorio de idioma; igual cada vez, para no perder el KV-cache. */
+    private fun tagged(s: Story, k: Int, action: String) = (turnsFor(s.opts).takeIf { it > 0 }?.let { "[Turn $k of about $it] " } ?: "") + action + Lang.tag(s.lang)
 
     private fun turnJson(t: Turn) =
         "{\"narration\": ${q(t.narration)}, \"options\": [${t.options.joinToString(", ") { q(it) }}], \"image\": ${q(t.imgPrompt)}, \"state\": ${q(t.state)}}"
@@ -268,7 +330,8 @@ object Engine {
         fun build(st: Story): List<ChatML.M> {
             val hist = st.turns.drop(st.summarized)
             return listOf(sys(storySystem(st, st.summary))) +
-                hist.flatMap { listOf(usr(it.action), bot(turnJson(it))) } + usr(if (st.state.isNotBlank()) "[Current state: ${st.state}]\n$act" else act)
+                hist.withIndex().flatMap { (j, t) -> listOf(usr(tagged(st, st.summarized + j + 1, t.action)), bot(turnJson(t))) } +
+                usr((if (st.state.isNotBlank()) "[Current state: ${st.state}]\n" else "") + tagged(st, st.turns.size + 1, act))
         }
         while (withContext(Dispatchers.Default) { Llm.count(ChatML.build(build(s))) } > 2500 && s.turns.size - s.summarized > 3) {
             val upto = s.turns.size - 2

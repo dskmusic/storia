@@ -84,6 +84,20 @@ data class Turn(
     val imgMs: Long = 0,
 )
 
+/** Opciones de creación de una historia. Valores 0/1/2 = bajo/normal/alto. [person]: "1", "2" (historias antiguas) o "3". [pgender]: "", "f", "m", "nb", "fl" o "x:texto libre". */
+@Serializable
+data class StoryOpts(
+    val pgender: String = "",
+    val pname: String = "",
+    val others: List<String> = emptyList(),
+    val complexity: Int = 1,
+    /** -1 = sin límite (historias antiguas). */
+    val length: Int = -1,
+    val difficulty: Int = 1,
+    val pace: Int = 1,
+    val person: String = "2",
+)
+
 @Serializable
 data class Story(
     val id: String = UUID.randomUUID().toString(),
@@ -104,6 +118,7 @@ data class Story(
     val cover: String = "",
     val voiceNarrator: Int = 0,
     val narratorGender: String = "f",
+    val opts: StoryOpts = StoryOpts(),
     val created: Long = System.currentTimeMillis(),
     val updated: Long = System.currentTimeMillis(),
     val lock: String = "",

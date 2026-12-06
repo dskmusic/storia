@@ -1,5 +1,6 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -66,6 +67,8 @@ fun CharactersScreen(nav: Nav) {
     var sort by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     var ren by remember { mutableStateOf<String?>(null) }
     var del by remember { mutableStateOf<String?>(null) }
+    val sel = remember { Selection() }
+    var delMany by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { Creator.onCharReady = { id -> nav.push(Screen.CharEdit(id)) }; onDispose { Creator.onCharReady = null } }
     LaunchedEffect(Creator.error) { Creator.error?.let { notice.show(it, false); Creator.error = null } }
     val q = SearchIndex.norm(query.trim())
@@ -89,21 +92,26 @@ fun CharactersScreen(nav: Nav) {
                         Text(stringResource(R.string.char_with_ai), Modifier.padding(start = 6.dp), maxLines = 1)
                     }
                 }
+                if (sel.on) SelectionBar(sel, list.map { it.id }) { delMany = true }
+                else if (all.isNotEmpty()) TextButton({ sel.on = true }, Modifier.align(Alignment.End)) { Text(stringResource(R.string.select)) }
                 if (busy) prog?.let { ConsoleCard(it, onStop = { confirmStop = true }) }
                 if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, listOf(R.string.sort_name, R.string.sort_recent, R.string.sort_oldest))
                 if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.Face, R.string.empty_chars_t, R.string.empty_chars_b, Modifier.padding(top = 32.dp))
                 else if (list.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.hintedScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     list.forEach { c ->
-                        Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.CharEdit(c.id)) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                        Card(Modifier.fillMaxWidth().combinedClickable(onClick = { if (sel.on) sel.toggle(c.id) else nav.push(Screen.CharEdit(c.id)) }, onLongClick = { sel.start(c.id) }), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (sel.on) Checkbox(c.id in sel.ids, null)
                                 Avatar(StoriaApp.store.media(c.id, "portrait.jpg").takeIf { c.portrait }, 56.dp)
                                 Column(Modifier.weight(1f)) {
                                     Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(c.personality, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
-                                IconButton({ nav.push(Screen.Chat(startChat(c))) }) { Icon(Icons.Default.ChatBubble, stringResource(R.string.chat_with, c.name), tint = MaterialTheme.colorScheme.primary) }
-                                ItemMenu({ ren = c.id }, { del = c.id })
+                                if (!sel.on) {
+                                    IconButton({ nav.push(Screen.Chat(startChat(c))) }) { Icon(Icons.Default.ChatBubble, stringResource(R.string.chat_with, c.name), tint = MaterialTheme.colorScheme.primary) }
+                                    ItemMenu({ ren = c.id }, { del = c.id })
+                                }
                             }
                         }
                     }
@@ -116,7 +124,7 @@ fun CharactersScreen(nav: Nav) {
     if (aiDlg) AlertDialog(
         onDismissRequest = { aiDlg = false },
         title = { Text(stringResource(R.string.char_with_ai)) },
-        text = { OutlinedTextField(idea, { idea = it }, label = { Text(stringResource(R.string.char_idea)) }, supportingText = { Text(stringResource(R.string.char_idea_hint)) }, minLines = 2) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { ModelPicker(card = false); OutlinedTextField(idea, { idea = it }, label = { Text(stringResource(R.string.char_idea)) }, supportingText = { Text(stringResource(R.string.char_idea_hint)) }, minLines = 2) } },
         confirmButton = {
             Button({
                 aiDlg = false
@@ -126,6 +134,7 @@ fun CharactersScreen(nav: Nav) {
         dismissButton = { TextButton({ aiDlg = false }) { Text(stringResource(R.string.cancel)) } },
     )
     ren?.let { id -> StoriaApp.store.character(id)?.let { c -> RenameDialog(c.name, { ren = null }) { t -> StoriaApp.store.save(c.copy(name = t)); ren = null } } }
+    if (delMany) ConfirmDialog(R.string.delete_many_title, stringResource(R.string.delete_many_body, sel.ids.size), R.string.delete, { delMany = false }) { sel.ids.toList().forEach { StoriaApp.store.deleteCharacter(it) }; sel.clear(); delMany = false }
     del?.let { id -> ConfirmDialog(R.string.delete_char_title, stringResource(R.string.delete_char_body, StoriaApp.store.character(id)?.name.orEmpty()), R.string.delete, { del = null }) { StoriaApp.store.deleteCharacter(id); del = null } }
     if (confirmStop && busy) ConfirmDialog(R.string.stop_gen_title, stringResource(R.string.stop_gen_char), R.string.stop, { confirmStop = false }) { confirmStop = false; Creator.cancelChar() }
     if (needModel) NeedModelDialog(Catalog.LLM, { needModel = false }, { needModel = false; nav.push(Screen.Models) }) { needModel = false }

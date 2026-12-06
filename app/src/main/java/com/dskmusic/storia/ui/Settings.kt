@@ -35,6 +35,7 @@ fun SettingsScreen(nav: Nav) {
     val ctx = LocalContext.current
     var accentDialog by remember { mutableStateOf(false) }
     var adultDlg by remember { mutableStateOf(false) }
+    var regDlg by remember { mutableStateOf(false) }
     Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Section(R.string.language)
@@ -63,6 +64,8 @@ fun SettingsScreen(nav: Nav) {
             LabeledSlider(stringResource(R.string.temp), p.temp.toFloat(), 20f..120f, "%.2f".format(p.temp / 100f)) { p.temp = it.toInt() }
             Text(stringResource(R.string.temp_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LabeledSlider(stringResource(R.string.tts_speed), p.ttsSpeed.toFloat(), 70f..140f, "%.2f×".format(p.ttsSpeed / 100f)) { p.ttsSpeed = it.toInt() }
+            OutlinedButton({ regDlg = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.clear_registry)) }
+            Text(stringResource(R.string.clear_registry_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
             Section(R.string.set_images)
             SwitchRow(R.string.auto_images, R.string.auto_images_hint, p.autoImages) { p.autoImages = it }
@@ -116,6 +119,13 @@ fun SettingsScreen(nav: Nav) {
             Box(Modifier.height(24.dp))
         }
     }
+    if (regDlg) AlertDialog(
+        onDismissRequest = { regDlg = false },
+        title = { Text(stringResource(R.string.clear_registry)) },
+        text = { Text(stringResource(R.string.clear_registry_body)) },
+        confirmButton = { Button({ regDlg = false; com.dskmusic.storia.llm.Registry.clear(ctx) }) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton({ regDlg = false }) { Text(stringResource(R.string.cancel)) } },
+    )
     if (adultDlg) AlertDialog(
         onDismissRequest = { adultDlg = false },
         title = { Text(stringResource(R.string.adult_title)) },

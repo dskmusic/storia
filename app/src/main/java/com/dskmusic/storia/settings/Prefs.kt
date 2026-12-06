@@ -66,7 +66,7 @@ class Prefs(ctx: Context) {
 
     /** Modo contenido adulto = filtro de contenido sexual desactivado. Con él, el cambio de cara con caras guardadas se desactiva (política de Google Play). */
     val adult: Boolean get() = !contentFilter
-    private val _keep = mutableStateOf(sp.getBoolean("keepModels", true))
+    private val _keep = mutableStateOf(sp.getBoolean("keepModels", false))
     /** Con 10 GB o más de RAM: no descargar los modelos de memoria al cambiar de tarea. */
     var keepModels: Boolean get() = _keep.value; set(v) { _keep.value = v; sp.edit().putBoolean("keepModels", v).apply() }
     private val _autoImg = mutableStateOf(sp.getBoolean("autoImages", false))

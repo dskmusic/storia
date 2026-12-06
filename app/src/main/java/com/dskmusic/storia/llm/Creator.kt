@@ -50,14 +50,15 @@ object Creator {
         }
     }
 
-    fun story(ctx: Context, idea: String, genre: String, lang: String, narrator: String) {
+    fun story(ctx: Context, idea: String, genre: String, lang: String, narrator: String, opts: com.dskmusic.storia.data.StoryOpts = com.dskmusic.storia.data.StoryOpts()) {
         if (storyActive) return
         val app = ctx.applicationContext
         storyBusy = true
         val p = Progress().also { it.add(app.getString(R.string.log_loading)); storyProg = it }
         storyJob = StoriaApp.appScope.launch {
             try {
-                val w = Engine.world(app, idea.trim(), genre, lang, p)
+                val o = if (opts.person == "?") opts.copy(person = listOf("1", "3").random()) else opts
+                val w = Engine.world(app, idea.trim(), genre, lang, o, p)
                 val s = w.copy(narratorGender = narrator, voiceNarrator = (0..4).random(), chars = w.chars.map { it.copy(voice = (0..4).random()) })
                 StoriaApp.store.save(s)
                 onStoryReady?.invoke(s.id)

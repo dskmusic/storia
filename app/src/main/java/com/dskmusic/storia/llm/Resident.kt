@@ -36,6 +36,13 @@ object Resident {
         if (kind != Kind.TTS) Voice.release()
     }
 
+    /** Descarga todos los modelos de la RAM si no hay un trabajo de IA en marcha (false si lo hay). */
+    fun tryReleaseAll(): Boolean {
+        if (!lock.tryLock()) return false
+        try { releaseAll() } finally { lock.unlock() }
+        return true
+    }
+
     fun releaseAll() {
         Llm.free(); Diffusion.release(); FaceSwap.release(); Voice.release()
         if (!Ort.busy && !Ort.pinned) Ort.releaseAll()

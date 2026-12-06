@@ -251,3 +251,36 @@ fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int
         Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
+
+/** Fila de opciones excluyentes (chips que saltan de línea): [label] opcional como título, [selected] = índice. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun ChoiceRow(label: Int?, options: List<Int>, selected: Int, onSel: (Int) -> Unit) {
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (label != null) Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { i, r -> androidx.compose.material3.FilterChip(selected == i, { onSel(i) }, { Text(stringResource(r)) }) }
+        }
+    }
+}
+
+/** Selección múltiple en las listas (pulsación larga o botón "Seleccionar"). */
+class Selection {
+    private val _on = androidx.compose.runtime.mutableStateOf(false)
+    var on: Boolean get() = _on.value; set(v) { _on.value = v }
+    val ids = androidx.compose.runtime.mutableStateListOf<String>()
+    fun toggle(id: String) { if (id in ids) ids.remove(id) else ids.add(id); if (ids.isEmpty()) on = false }
+    fun start(id: String) { on = true; if (id !in ids) ids.add(id) }
+    fun clear() { on = false; ids.clear() }
+}
+
+/** Barra de la selección múltiple: contador, "Todos", borrar y cancelar. [visible] = ids seleccionables (sin los protegidos). */
+@Composable
+fun SelectionBar(sel: Selection, visible: List<String>, onDelete: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.n_selected, sel.ids.size), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        TextButton({ sel.ids.clear(); sel.ids.addAll(visible) }) { Text(stringResource(R.string.select_all)) }
+        Button(onDelete, enabled = sel.ids.isNotEmpty(), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.delete)) }
+        TextButton({ sel.clear() }) { Text(stringResource(R.string.cancel)) }
+    }
+}

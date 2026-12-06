@@ -1,5 +1,6 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.foundation.Image
@@ -126,6 +127,8 @@ fun ChatsScreen(nav: Nav) {
     var exp by remember { mutableStateOf<String?>(null) }
     var setLock by remember { mutableStateOf<String?>(null) }
     val gate = remember { LockGate() }
+    val sel = remember { Selection() }
+    var delMany by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableIntStateOf(0) }
     val q = SearchIndex.norm(query.trim())
@@ -146,7 +149,11 @@ fun ChatsScreen(nav: Nav) {
     }
     Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ if (store.characters.isEmpty()) nav.push(Screen.Characters) else pick = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_chat)) }
+            if (sel.on) SelectionBar(sel, items.filter { Locks.isOpen(it.id, it.lock) }.map { it.id }) { delMany = true }
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ if (store.characters.isEmpty()) nav.push(Screen.Characters) else pick = true }, Modifier.weight(1f)) { Text(stringResource(R.string.new_chat)) }
+                if (all.isNotEmpty()) OutlinedButton({ sel.on = true }) { Text(stringResource(R.string.select)) }
+            }
             if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, sortLabels)
             if (store.characters.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.ChatBubbleOutline, R.string.empty_chats_nochar_t, R.string.chats_need_char, Modifier.weight(1f))
             else if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.ChatBubbleOutline, R.string.empty_chats_t, R.string.empty_chats_b, Modifier.weight(1f))
@@ -156,8 +163,9 @@ fun ChatsScreen(nav: Nav) {
                     val c = store.character(ch.charId)
                     val title = ch.title.ifBlank { c?.name.orEmpty() }
                     val hit = if (q.isNotEmpty() && ch.lock.isEmpty()) ch.msgs.firstOrNull { SearchIndex.norm(it.text).contains(q) }?.let { snippet(it.text, q) }.orEmpty() else ""
-                    Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.Chat(ch.id)) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Card(Modifier.fillMaxWidth().combinedClickable(onClick = { if (sel.on) gate.run(ch.id, ch.lock) { sel.toggle(ch.id) } else nav.push(Screen.Chat(ch.id)) }, onLongClick = { gate.run(ch.id, ch.lock) { sel.start(ch.id) } }), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (sel.on) Checkbox(ch.id in sel.ids, null)
                             Avatar(c?.let { store.media(it.id, "portrait.jpg") }?.takeIf { c.portrait }, 48.dp)
                             Column(Modifier.weight(1f)) {
                                 Text((if (ch.lock.isNotEmpty()) "\uD83D\uDD12 " else "") + title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -165,9 +173,9 @@ fun ChatsScreen(nav: Nav) {
                                 Text(if (ch.lock.isNotEmpty()) stringResource(R.string.lock_protected) else hit.ifEmpty { ch.msgs.lastOrNull()?.text.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ch.updated)) + " · " + stringResource(R.string.n_msgs, ch.msgs.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            ItemMenu({ ren = ch.id }, { gate.run(ch.id, ch.lock) { del = ch.id } }, { gate.run(ch.id, ch.lock) { exp = ch.id } }, locked = ch.lock.isNotEmpty(), onLock = {
+                            if (!sel.on) ItemMenu({ ren = ch.id }, { gate.run(ch.id, ch.lock) { del = ch.id } }, { gate.run(ch.id, ch.lock) { exp = ch.id } }, locked = ch.lock.isNotEmpty(), onLock = {
                                 if (ch.lock.isEmpty()) setLock = ch.id else gate.run(ch.id, ch.lock) { store.save(ch.copy(lock = "")); Locks.open.remove(ch.id) }
-                            })
+                            }) else Spacer(Modifier.width(12.dp))
                         }
                     }
                 }
@@ -192,6 +200,7 @@ fun ChatsScreen(nav: Nav) {
     exp?.let { id -> ExportDialog(id, false) { exp = null } }
     LockGateDialog(gate)
     setLock?.let { id -> store.chat(id)?.let { ch -> SetPasswordDialog({ setLock = null }) { pw -> store.save(ch.copy(lock = Locks.make(pw))); Locks.open.remove(id); setLock = null } } }
+    if (delMany) ConfirmDialog(R.string.delete_many_title, stringResource(R.string.delete_many_body, sel.ids.size), R.string.delete, { delMany = false }) { sel.ids.toList().forEach { store.deleteChat(it) }; sel.clear(); delMany = false }
     del?.let { id -> ConfirmDialog(R.string.delete_chat_title, stringResource(R.string.delete_chat_body), R.string.delete, { del = null }) { store.deleteChat(id); del = null } }
 }
 
@@ -203,6 +212,8 @@ fun StoriesScreen(nav: Nav) {
     var exp by remember { mutableStateOf<String?>(null) }
     var setLock by remember { mutableStateOf<String?>(null) }
     val gate = remember { LockGate() }
+    val sel = remember { Selection() }
+    var delMany by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableIntStateOf(0) }
     val q = SearchIndex.norm(query.trim())
@@ -223,7 +234,11 @@ fun StoriesScreen(nav: Nav) {
     }
     Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ nav.push(Screen.StoryNew) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.new_story)) }
+            if (sel.on) SelectionBar(sel, items.filter { Locks.isOpen(it.id, it.lock) }.map { it.id }) { delMany = true }
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ nav.push(Screen.StoryNew) }, Modifier.weight(1f)) { Text(stringResource(R.string.new_story)) }
+                if (all.isNotEmpty()) OutlinedButton({ sel.on = true }) { Text(stringResource(R.string.select)) }
+            }
             if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, sortLabels)
             if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.AutoStories, R.string.empty_stories_t, R.string.empty_stories_b, Modifier.weight(1f))
             else if (items.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -231,8 +246,9 @@ fun StoriesScreen(nav: Nav) {
                 items(items, key = { it.id }) { s ->
                     val hit = if (s.lock.isEmpty() && q.isNotEmpty() && !SearchIndex.norm(s.title).contains(q))
                         s.turns.firstNotNullOfOrNull { t -> snippet(t.narration, q).ifEmpty { snippet(t.action, q) }.ifEmpty { null } }.orEmpty() else ""
-                    Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.Play(s.id)) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Card(Modifier.fillMaxWidth().combinedClickable(onClick = { if (sel.on) gate.run(s.id, s.lock) { sel.toggle(s.id) } else nav.push(Screen.Play(s.id)) }, onLongClick = { gate.run(s.id, s.lock) { sel.start(s.id) } }), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (sel.on) Checkbox(s.id in sel.ids, null)
                             val img = rememberImage(s.cover.takeIf { it.isNotEmpty() && s.lock.isEmpty() }?.let { store.media(s.id, it) }, 256)
                             if (img != null) Image(img, null, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop) else Avatar(null, 64.dp)
                             Column(Modifier.weight(1f)) {
@@ -240,9 +256,9 @@ fun StoriesScreen(nav: Nav) {
                                 Text(if (s.lock.isNotEmpty()) stringResource(R.string.lock_protected) else hit.ifEmpty { s.setting }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(s.updated)) + " · " + stringResource(R.string.n_turns, s.turns.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            ItemMenu({ ren = s.id }, { gate.run(s.id, s.lock) { del = s.id } }, { gate.run(s.id, s.lock) { exp = s.id } }, locked = s.lock.isNotEmpty(), onLock = {
+                            if (!sel.on) ItemMenu({ ren = s.id }, { gate.run(s.id, s.lock) { del = s.id } }, { gate.run(s.id, s.lock) { exp = s.id } }, locked = s.lock.isNotEmpty(), onLock = {
                                 if (s.lock.isEmpty()) setLock = s.id else gate.run(s.id, s.lock) { store.save(s.copy(lock = "")); Locks.open.remove(s.id) }
-                            })
+                            }) else Spacer(Modifier.width(12.dp))
                         }
                     }
                 }
@@ -253,5 +269,6 @@ fun StoriesScreen(nav: Nav) {
     exp?.let { id -> ExportDialog(id, true) { exp = null } }
     LockGateDialog(gate)
     setLock?.let { id -> store.story(id)?.let { s -> SetPasswordDialog({ setLock = null }) { pw -> store.save(s.copy(lock = Locks.make(pw))); Locks.open.remove(id); setLock = null } } }
+    if (delMany) ConfirmDialog(R.string.delete_many_title, stringResource(R.string.delete_many_body, sel.ids.size), R.string.delete, { delMany = false }) { sel.ids.toList().forEach { store.deleteStory(it) }; sel.clear(); delMany = false }
     del?.let { id -> ConfirmDialog(R.string.delete_story_title, stringResource(R.string.delete_story_body), R.string.delete, { del = null }) { store.deleteStory(id); del = null } }
 }

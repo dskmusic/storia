@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -134,19 +136,26 @@ fun aiMessage(ctx: android.content.Context, e: Throwable): String = when (e) {
     else -> ctx.getString(R.string.err_ai)
 }
 
-/** Consola de progreso: cronómetro en vivo y los pasos que va dando la IA. */
+/** Consola de progreso con aspecto de terminal: cabecera "Preparando…" animada, pasos que da la IA y cronómetro con spinner abajo a la derecha. */
 @Composable
-fun ConsoleCard(p: com.dskmusic.storia.llm.Progress) {
+fun ConsoleCard(p: com.dskmusic.storia.llm.Progress, title: Int = R.string.console_title) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(500); now = System.currentTimeMillis() } }
     val s = (now - p.start) / 1000
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                Text("%d:%02d".format(s / 60, s % 60), style = MaterialTheme.typography.labelLarge)
-            }
-            p.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace) }
+    val shape = RoundedCornerShape(12.dp)
+    val green = Color(0xFF7CFFB2); val dim = Color(0xFF6FA88A)
+    val mono = androidx.compose.ui.text.font.FontFamily.Monospace
+    Column(Modifier.fillMaxWidth().clip(shape).background(Color(0xFF0A0E14)).border(1.dp, Color(0xFF1F2A37), shape)) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF141B25)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(Color(0xFFFF5F56), Color(0xFFFFBD2E), Color(0xFF27C93F)).forEach { Box(Modifier.size(9.dp).background(it, androidx.compose.foundation.shape.CircleShape)) }
+            Text("  storia ~ " + stringResource(title) + animatedDots(), style = MaterialTheme.typography.labelLarge, fontFamily = mono, color = green)
+        }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            p.lines.forEachIndexed { i, l -> Text("> $l", style = MaterialTheme.typography.bodySmall, fontFamily = mono, color = if (i == p.lines.lastIndex) green else dim) }
+        }
+        Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = green)
+            Text("  %d:%02d".format(s / 60, s % 60), style = MaterialTheme.typography.labelLarge, fontFamily = mono, color = green)
         }
     }
 }

@@ -298,4 +298,21 @@
     <string name="help_viewer_b">Tap any image to see it full screen: pinch or double-tap to zoom, drag to move, save it to your phone gallery. \"Improve faces\" restores the faces and shows a before/after slider (drag the line, zoom in with two fingers to compare). If you keep the improvement, the image is replaced everywhere it appears.</string>
     <string name="help_lists_t">Search, sort and rename</string>
     <string name="help_lists_b">Chats, stories, characters and the gallery have a search box (it looks inside the texts too, ignoring accents) and a sort menu. Use the ⋮ menu to rename, export or delete. In the gallery you can also rename and delete images.</string>
+    <string name="console_title">Preparing</string>
+    <string name="mat_title">Story material</string>
+    <string name="mat_spoilers">Contains spoilers: it may reveal the goal, plot and possible solutions.</string>
+    <string name="mat_warn_title">Spoiler warning!</string>
+    <string name="mat_warn_body">Here you will see everything the AI has created for this story: the goal, the rules, its internal summary and state, the options it offered and the image prompts. It may reveal the plot and possible solutions. Do you want to see it?</string>
+    <string name="mat_view">Show it</string>
+    <string name="mat_download_text">Download text</string>
+    <string name="mat_download_all">Download everything</string>
+    <string name="mat_s_idea">Original idea and genre</string>
+    <string name="mat_s_world">World: title, tone and setting</string>
+    <string name="mat_s_goal">Goal (spoiler)</string>
+    <string name="mat_s_rules">Rules of the world</string>
+    <string name="mat_s_chars">Characters</string>
+    <string name="mat_s_summary">Internal summary of what happened</string>
+    <string name="mat_s_state">Current internal state</string>
+    <string name="mat_s_options">Options offered each turn</string>
+    <string name="mat_s_images">Image prompts</string>
 </resources>

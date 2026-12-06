@@ -50,13 +50,22 @@ class BusyService : Service() {
         }
 
         // ponytail: si el sistema no deja arrancarlo (app ya en segundo plano) se sigue sin servicio.
+        private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        private var stopTask: Runnable? = null
+
         fun start(c: Context, label: Int) {
+            stopTask?.let { handler.removeCallbacks(it); stopTask = null }   // trabajos encadenados: el servicio no llega a pararse
             runCatching { c.startForegroundService(Intent(c, BusyService::class.java).putExtra("label", label)) }
                 .onFailure { android.util.Log.e("Storia", "foreground service failed", it) }
         }
 
         fun update(c: Context, label: Int, p: Float) { runCatching { nm(c).notify(ID, progressNotif(c, label, p)) } }
-        fun stop(c: Context) { runCatching { c.stopService(Intent(c, BusyService::class.java)) } }
+        /** Se para con un pequeño retraso: si otro trabajo empieza enseguida (p. ej. el turno y luego su imagen con la app en segundo plano) sigue el mismo servicio. */
+        fun stop(c: Context) {
+            val app = c.applicationContext
+            stopTask?.let { handler.removeCallbacks(it) }
+            stopTask = Runnable { stopTask = null; runCatching { app.stopService(Intent(app, BusyService::class.java)) } }.also { handler.postDelayed(it, 4000) }
+        }
 
         /** Aviso final: prioridad alta, suena como alarma (no lo calla el modo silencio) y pide saltarse No molestar. */
         fun done(c: Context, label: Int) {

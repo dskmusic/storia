@@ -218,11 +218,31 @@ object Exporter {
     private fun ZipOutputStream.add(name: String, f: File) { if (f.isFile) { putNextEntry(ZipEntry(name)); f.inputStream().use { it.copyTo(this) }; closeEntry() } }
     private fun ZipOutputStream.add(name: String, text: String) { putNextEntry(ZipEntry(name)); write(text.toByteArray()); closeEntry() }
 
-    fun storyZip(ctx: Context, s: Story): File {
+    /** Todo lo que la IA ha generado para la historia, por secciones (título, texto). Puede contener spoilers. */
+    fun storyMaterialSections(ctx: Context, s: Story): List<Pair<String, String>> = buildList {
+        fun g(r: Int) = ctx.getString(r)
+        add(g(R.string.mat_s_idea) to listOf(s.idea, s.genre).filter { it.isNotBlank() }.joinToString("\n"))
+        add(g(R.string.mat_s_world) to listOf(s.title, s.tone, s.setting).filter { it.isNotBlank() }.joinToString("\n\n"))
+        add(g(R.string.mat_s_goal) to s.goal)
+        add(g(R.string.mat_s_rules) to s.rules)
+        add(g(R.string.mat_s_chars) to s.chars.joinToString("\n\n") { c -> "${c.name} (${c.gender})\n${c.look.ifBlank { c.desc }}\n[image prompt] ${c.desc}" })
+        add(g(R.string.mat_s_summary) to s.summary)
+        add(g(R.string.mat_s_state) to s.state)
+        add(g(R.string.mat_s_options) to s.turns.mapIndexedNotNull { i, t -> if (t.options.isEmpty()) null else "${i + 1}. " + t.options.joinToString("  |  ") }.joinToString("\n"))
+        add(g(R.string.mat_s_images) to s.turns.mapIndexedNotNull { i, t -> if (t.imgPrompt.isBlank()) null else "${i + 1}. ${t.imgPrompt}" }.joinToString("\n"))
+    }.filter { it.second.isNotBlank() }
+
+    fun storyMaterial(ctx: Context, s: Story): String = "# ${ctx.getString(R.string.mat_title)}: ${s.title}\n\n> ${ctx.getString(R.string.mat_spoilers)}\n\n" +
+        storyMaterialSections(ctx, s).joinToString("\n\n") { "## ${it.first}\n\n${it.second}" } + "\n"
+
+    fun storyMaterialFile(ctx: Context, s: Story): File = File(outDir(ctx), "${safe(s.title)}_material.md").also { it.writeText(storyMaterial(ctx, s)) }
+
+    fun storyZip(ctx: Context, s: Story, material: Boolean = false): File {
         val st = StoriaApp.store
         val pdf = storyPdf(ctx, s)
-        val out = File(outDir(ctx), "${safe(s.title)}.zip")
+        val out = File(outDir(ctx), "${safe(s.title)}${if (material) "_material" else ""}.zip")
         ZipOutputStream(out.outputStream().buffered()).use { z ->
+            if (material) z.add("material.md", storyMaterial(ctx, s))
             z.add(pdf.name, pdf)
             z.add("${safe(s.title)}.md", storyText(ctx, s))
             if (s.cover.isNotEmpty()) z.add("images/cover.jpg", st.media(s.id, s.cover))

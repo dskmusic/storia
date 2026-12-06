@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Description
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +62,8 @@ fun StoryNewScreen(nav: Nav) {
     var prog by remember { mutableStateOf<com.dskmusic.storia.llm.Progress?>(null) }
     var needModel by remember { mutableStateOf(false) }
     val lang = Lang.code()
+    val alive = remember { booleanArrayOf(true) }   // el trabajo sigue aunque salgas de la pantalla; solo se navega si sigues aquí
+    DisposableEffect(Unit) { onDispose { alive[0] = false } }
     Box(Modifier.fillMaxSize()) {
         Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
             Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -88,12 +92,12 @@ fun StoryNewScreen(nav: Nav) {
                     if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(idea)) { notice.show(ctx.getString(R.string.err_minors), false); return@Button }
                     busy = true
                     val pr = com.dskmusic.storia.llm.Progress().also { it.add(ctx.getString(R.string.log_loading)); prog = it }
-                    scope.launch {
+                    StoriaApp.appScope.launch {
                         try {
                             val w = Engine.world(ctx, idea.trim(), genres.getOrNull(genre).orEmpty(), lang, pr)
                             val s = w.copy(narratorGender = narrator, voiceNarrator = (0..4).random(), chars = w.chars.map { it.copy(voice = (0..4).random()) })
                             StoriaApp.store.save(s)
-                            nav.replace(Screen.Play(s.id))
+                            if (alive[0]) nav.replace(Screen.Play(s.id))
                             StoryRunner.act(ctx, s.id, "")
                         } catch (e: kotlinx.coroutines.CancellationException) { throw e
                         } catch (e: Throwable) { notice.show(aiMessage(ctx, e), false) } finally { busy = false }
@@ -120,6 +124,7 @@ fun PlayScreen(id: String, nav: Nav) {
     var free by remember { mutableStateOf("") }
     var needGroup by remember { mutableStateOf<String?>(null) }
     var showChars by remember { mutableStateOf(false) }
+    var showMaterial by remember { mutableStateOf(false) }
     var exportDlg by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf<java.io.File?>(null) }
     var viewerRegen by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -127,8 +132,10 @@ fun PlayScreen(id: String, nav: Nav) {
     val busy = live != null
     val list = rememberLazyListState()
     // siempre al final: al llegar texto, cambiar de fase, aparecer una imagen o terminar el turno
-    LaunchedEffect(story.turns.size, live?.length, busy, StoryRunner.phase[id], story.turns.lastOrNull()?.img) {
-        list.scrollToItem(maxOf(0, list.layoutInfo.totalItemsCount - 1)); list.scrollBy(1_000_000f)
+    // (al elegir una opción el panel de opciones desaparece y la lista cambia de alto: se vuelve a bajar tras recomponer)
+    LaunchedEffect(story.turns.size, live?.length, busy, StoryRunner.phase[id], story.turns.lastOrNull()?.img, story.turns.lastOrNull()?.options?.size) {
+        suspend fun bottom() { list.scrollToItem(maxOf(0, list.layoutInfo.totalItemsCount - 1)); list.scrollBy(1_000_000f) }
+        bottom(); withFrameNanos { }; withFrameNanos { }; bottom(); delay(150); bottom()
     }
     StoryRunner.errors[id]?.let { LaunchedEffect(it) { notice.show(it, false); StoryRunner.errors.remove(id) } }
     Speaker.error?.let { LaunchedEffect(it) { notice.show(ctx.getString(it), false); Speaker.error = null } }
@@ -141,6 +148,7 @@ fun PlayScreen(id: String, nav: Nav) {
                 StoriaTopBar(nav) {
                     IconButton({ exportDlg = true }, enabled = story.turns.isNotEmpty() && !busy) { Icon(Icons.Default.IosShare, stringResource(R.string.export_title)) }
                     IconButton({ showChars = true }) { Icon(Icons.Default.Groups, stringResource(R.string.characters)) }
+                    IconButton({ showMaterial = true }) { Icon(Icons.Default.Description, stringResource(R.string.mat_title)) }
                     IconButton({ StoryRunner.undo(id) }, enabled = !busy && story.turns.size > 1) { Icon(Icons.Default.Undo, stringResource(R.string.undo)) }
                 }
             },
@@ -225,6 +233,7 @@ fun PlayScreen(id: String, nav: Nav) {
         }
         NoticeHost(notice)
     }
+    if (showMaterial) StoryMaterialDialog(story) { showMaterial = false }
     if (showChars) AlertDialog(
         onDismissRequest = { showChars = false },
         title = { Text(stringResource(R.string.characters)) },

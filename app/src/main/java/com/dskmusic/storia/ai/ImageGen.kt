@@ -140,7 +140,10 @@ object ImageGen {
                     if (!Resident.totalRamGb(app).let { it >= 10f } || !prefs.keepModels) { Diffusion.release(); FaceSwap.release() }
                 }
             }
-            withContext(Dispatchers.Main) { queued.remove(r.id); cancelled.remove(r.id); r.onDone(res) }
+            withContext(Dispatchers.Main) {
+                queued.remove(r.id); cancelled.remove(r.id); r.onDone(res)
+                if (res.ok && queued.isEmpty() && !StoriaApp.visible && prefs.notifyDone) BusyService.done(app, R.string.notif_done)
+            }
         }
         current = job
         job.join()

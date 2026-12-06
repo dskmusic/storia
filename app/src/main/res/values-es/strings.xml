@@ -298,4 +298,21 @@
     <string name="help_viewer_b">Toca cualquier imagen para verla a pantalla completa: pellizca o toca dos veces para ampliar, arrastra para moverte y guárdala en la galería del móvil. «Mejorar caras» restaura las caras y muestra un deslizador antes/después (arrastra la línea y amplía con dos dedos para comparar). Si te quedas con la mejora, la imagen se sustituye en todos los sitios donde aparece.</string>
     <string name="help_lists_t">Buscar, ordenar y renombrar</string>
     <string name="help_lists_b">Los chats, las historias, los personajes y la galería tienen buscador (mira también dentro de los textos, sin distinguir tildes) y menú de orden. Con el menú ⋮ puedes renombrar, exportar o borrar. En la galería también puedes renombrar y borrar imágenes.</string>
+    <string name="console_title">Preparando</string>
+    <string name="mat_title">Material de la historia</string>
+    <string name="mat_spoilers">Contiene spoilers: puede revelar el objetivo, la trama y posibles soluciones.</string>
+    <string name="mat_warn_title">¡Aviso de spoilers!</string>
+    <string name="mat_warn_body">Aquí verás todo lo que la IA ha creado para esta historia: el objetivo, las reglas, su resumen y estado interno, las opciones que ofreció y los prompts de las imágenes. Puede revelar la trama y posibles soluciones. ¿Quieres verlo?</string>
+    <string name="mat_view">Verlo</string>
+    <string name="mat_download_text">Descargar texto</string>
+    <string name="mat_download_all">Descargar todo</string>
+    <string name="mat_s_idea">Idea original y género</string>
+    <string name="mat_s_world">Mundo: título, tono y escenario</string>
+    <string name="mat_s_goal">Objetivo (spoiler)</string>
+    <string name="mat_s_rules">Reglas del mundo</string>
+    <string name="mat_s_chars">Personajes</string>
+    <string name="mat_s_summary">Resumen interno de lo ocurrido</string>
+    <string name="mat_s_state">Estado interno actual</string>
+    <string name="mat_s_options">Opciones ofrecidas en cada turno</string>
+    <string name="mat_s_images">Prompts de las imágenes</string>
 </resources>

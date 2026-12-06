@@ -24,6 +24,8 @@ class StoriaApp : Application() {
         val tokenizer: ClipTokenizer by lazy { ClipTokenizer(app) }
         /** La actividad está en pantalla (para avisar solo si el usuario está en otra app). */
         @Volatile var visible = false
+        /** Ámbito de la app: trabajos largos (crear mundo/personaje) que no deben morir al salir de una pantalla. */
+        val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
         /** Sube cada vez que se sobrescribe una imagen en disco: las miniaturas en memoria se recargan. */
         var imageStamp by androidx.compose.runtime.mutableIntStateOf(0)
     }

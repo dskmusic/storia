@@ -1,5 +1,6 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.material.icons.filled.PhotoLibrary
 import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.compose.foundation.Image

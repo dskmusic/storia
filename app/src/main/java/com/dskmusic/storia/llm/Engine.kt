@@ -347,7 +347,7 @@ object Engine {
             st.turns.drop(st.summarized).joinToString("\n") { "Player: ${it.action}\nNarrator: ${it.narration}" }.takeLast(5000)
         val raw = gen(listOf(
             sys("You keep the player's journal of an interactive story. From the text, list in ${Lang.name(st.lang)}: (1) places the protagonist has been to or learned about, (2) clues, discoveries, items and open leads still useful. Short entries (max 12 words each). Only what is in the text, invent nothing. Output JSON."),
-            usr(text)), grammar(ctx, "diary"), 500, 0.3f)
+            usr(text)), grammar(ctx, "diary"), 800, 0.3f)
         val o = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: throw AiException(R.string.err_ai)
         fun l(k: String) = (o[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim() }.filter { it.isNotEmpty() }.distinct()
         st.copy(diaryPlaces = l("places"), diaryClues = l("clues"), diaryAt = st.turns.size)

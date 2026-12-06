@@ -492,4 +492,5 @@
     <string name="diary_none">Nada todavía.</string>
     <string name="diary_empty">Juega unos turnos y tu diario se irá llenando.</string>
     <string name="diary_refresh">Actualizar</string>
+    <string name="perf_throttle">El móvil está caliente o en ahorro de batería: los resultados pueden salir más lentos de lo normal.</string>
 </resources>

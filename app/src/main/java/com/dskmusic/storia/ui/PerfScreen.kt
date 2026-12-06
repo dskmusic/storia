@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val BENCH_PROMPT = "Write a long, detailed story about a lighthouse keeper who finds a mysterious glass bottle on the beach after a storm. Describe the sea, the weather, the keeper's thoughts and what the message inside says. "
+private const val BENCH_ES = "Escribe un relato largo y detallado sobre un farero que encuentra una botella de cristal misteriosa en la playa tras una tormenta. Describe el mar, el tiempo, los pensamientos del farero y el mensaje que hay dentro. "
 private const val BENCH_IMG = "a lighthouse on a rocky coast at sunset, dramatic clouds, detailed painting"
 private const val BENCH_VOICE = "The old lighthouse keeper walked slowly along the beach, looking for anything the storm had left behind."
 
@@ -53,7 +54,7 @@ private fun f1(x: Float) = "%.1f".format(x)
 private fun summary(kind: String, model: String): Run? {
     val l = Telemetry.runs.filter { it.kind == kind && it.model == model && it.bench }
     if (l.isEmpty()) return null
-    val m = { f: (Run) -> Float -> Telemetry.median(kind, model, true, f) }
+    fun m(f: (Run) -> Float) = Telemetry.median(kind, model, true, f)
     return Run(l.last().ts, kind, model, true, l.last().readTok, m { it.readSec }, l.last().writeTok, m { it.writeSec }, m { it.totalMs.toFloat() }.toLong(), l.last().threads, l.last().perf, l.last().ramMb)
 }
 
@@ -87,15 +88,15 @@ fun PerfScreen(nav: Nav) {
                     status = ctx.getString(R.string.perf_run, i + 1, n)
                     when (kind) {
                         "text" -> Engine.session(ctx, fresh = i == 0) {
-                            val prompt = ChatML.build(listOf(ChatML.M("user", BENCH_PROMPT.repeat(3))))
-                            withContext(Dispatchers.Default) { Llm.resetCache(); Llm.generate(prompt, null, 80, 0.7f, seed = 42, slot = 1) }?.let { sample = it }
+                            val prompt = ChatML.build(listOf(ChatML.M("user", (if (StoriaApp.prefs.let { it.lang == 1 || (it.lang == 0 && java.util.Locale.getDefault().language == "es") }) BENCH_ES else BENCH_PROMPT).repeat(3))))
+                            withContext(Dispatchers.Default) { Llm.resetCache(); Llm.generate(prompt, null, 250, 0.7f, seed = 42, slot = 1) }?.let { sample = it }
                         }
                         "image" -> {
                             val out = File(ctx.cacheDir, "bench.jpg"); val t0 = System.currentTimeMillis()
-                            val done = CompletableDeferred<Boolean>()
-                            if (i == 0) withContext(Dispatchers.Default) { com.dskmusic.storia.ai.Diffusion.release() }
-                            if (!ImageGen.enqueue(ctx, ImgReq("bench", ImageGen.compose(BENCH_IMG), 42L, out) { done.complete(it.ok) })) throw AiException(R.string.err_ai)
-                            try { if (done.await()) { Telemetry.add(Run(System.currentTimeMillis(), "image", def.id, true, totalMs = System.currentTimeMillis() - t0, threads = StoriaApp.prefs.threadMode, perf = StoriaApp.prefs.perfMode)); sampleImg = out; StoriaApp.imageStamp++ } }
+                            val done = CompletableDeferred<com.dskmusic.storia.ai.ImgResult>()
+                            if (i == 0) Resident.lock.withLock { withContext(Dispatchers.Default) { com.dskmusic.storia.ai.Diffusion.release() } }
+                            if (!ImageGen.enqueue(ctx, ImgReq("bench", ImageGen.compose(BENCH_IMG), 42L, out) { done.complete(it) })) throw AiException(R.string.err_ai)
+                            try { val res = done.await(); if (!res.ok) throw AiException(if (res.err != 0) res.err else R.string.err_ai); run { Telemetry.add(Run(System.currentTimeMillis(), "image", def.id, true, totalMs = System.currentTimeMillis() - t0, threads = StoriaApp.prefs.threadMode, perf = StoriaApp.prefs.perfMode)); sampleImg = out; StoriaApp.imageStamp++ } }
                             catch (e: kotlinx.coroutines.CancellationException) { ImageGen.cancel("bench"); throw e }
                         }
                         else -> Resident.lock.withLock {
@@ -110,6 +111,7 @@ fun PerfScreen(nav: Nav) {
                 }
                 status = ctx.getString(R.string.perf_done)
             } catch (e: kotlinx.coroutines.CancellationException) { status = ctx.getString(R.string.perf_stopped); Llm.cancel(); throw e
+            } catch (e: AiException) { status = ctx.getString(e.res)
             } catch (e: Throwable) { android.util.Log.e("Storia", "bench failed", e); status = ctx.getString(R.string.err_ai)
             } finally { Telemetry.benchmarking = false; StoriaApp.prefs.setModel(group, prev) }
         }
@@ -118,13 +120,21 @@ fun PerfScreen(nav: Nav) {
     Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.perf_title), style = MaterialTheme.typography.titleLarge)
+            val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+            if ((android.os.Build.VERSION.SDK_INT >= 29 && (pm?.currentThermalStatus ?: 0) >= 2) || pm?.isPowerSaveMode == true)
+                Text(stringResource(R.string.perf_throttle), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
 
             // ---- consola en vivo ----
             SectionCard(R.string.perf_live, Icons.Default.Speed) {
                 if (Telemetry.phase == 0) Text(stringResource(R.string.perf_idle), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else {
                     Text(stringResource(if (Telemetry.phase == 1) R.string.perf_reading else R.string.perf_writing) + (if (Telemetry.phase == 1 && Telemetry.readTotal > 0) " ${Telemetry.readDone * 100 / Telemetry.readTotal} %" else ""), style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { LiveTimer(key = null); if (Llm.tps > 0) Text("${f1(Llm.tps)} tok/s") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { run {
+                    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(250); now = System.currentTimeMillis() } }
+                    val sec = ((now - Telemetry.startMs) / 1000).coerceAtLeast(0)
+                    Text("%d:%02d".format(sec / 60, sec % 60))
+                }; if (Llm.tps > 0) Text("${f1(Llm.tps)} tok/s") }
                     if (Telemetry.partial.isNotEmpty()) Box(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState(), reverseScrolling = true)) { Text(Telemetry.partial, style = MaterialTheme.typography.bodySmall) }
                 }
             }
@@ -141,7 +151,7 @@ fun PerfScreen(nav: Nav) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ready.forEach { d -> FilterChip(model == d.id, { if (!running) model = d.id }, { Text(d.name, maxLines = 1) }) }
                 }
-                if (running) OutlinedButton({ job?.cancel() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.stop)) }
+                if (running) OutlinedButton({ job?.cancel(); Llm.cancel() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.stop)) }
                 else Button({ measure() }, Modifier.fillMaxWidth(), enabled = model.isNotEmpty() && Telemetry.phase == 0) { Text(stringResource(R.string.perf_measure)) }
                 if (running) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text(status); LiveTimer() }
                 else if (status.isNotEmpty()) Text(status)

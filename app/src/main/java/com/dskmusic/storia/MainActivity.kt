@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.dskmusic.storia.ui.CharEditScreen
+import com.dskmusic.storia.ui.PerfScreen
 import com.dskmusic.storia.ui.ClearFocusOnStop
 import com.dskmusic.storia.ui.clearFocusOnTap
 import com.dskmusic.storia.ui.CharactersScreen

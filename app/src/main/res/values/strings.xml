@@ -492,4 +492,5 @@
     <string name="diary_none">Nothing yet.</string>
     <string name="diary_empty">Play a few turns and your journal will fill in.</string>
     <string name="diary_refresh">Update</string>
+    <string name="perf_throttle">The phone is hot or in battery saver: results may look slower than usual.</string>
 </resources>

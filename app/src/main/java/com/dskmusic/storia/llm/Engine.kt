@@ -178,13 +178,13 @@ object Engine {
         val raw = gen(
             listOf(
                 sys("You design characters for roleplay chats. Output a JSON character sheet. Text fields in ${Lang.name(lang)} EXCEPT \"appearance\", which must be in English (visual description, 10-25 words: age, hair, clothes, build; no names); also give \"look\": the same description in ${Lang.name(lang)}. " +
-                    "Use a real proper name. gender is \"f\" or \"m\". \"greeting\" is the first message the character says to the user (1-3 sentences, in character). ${safety()}\n" +
-                    "Example: {\"name\": \"Mara Quiroga\", \"gender\": \"f\", \"personality\": \"Ingeniosa, irónica y leal\", \"speech\": \"Frases cortas, humor seco\", \"appearance\": \"woman in her 30s, messy auburn hair, leather jacket, freckles\", \"look\": \"mujer de unos 30 años, pelo caoba despeinado, chaqueta de cuero, pecas\", \"greeting\": \"*levanta la vista del mapa* Vaya, por fin llegas.\"}"),
+                    "Use a real first name ONLY, a single word, never a surname. gender is \"f\" or \"m\". \"greeting\" is the first message the character says to the user (1-3 sentences, in character). ${safety()}\n" +
+                    "Example: {\"name\": \"Mara\", \"gender\": \"f\", \"personality\": \"Ingeniosa, irónica y leal\", \"speech\": \"Frases cortas, humor seco\", \"appearance\": \"woman in her 30s, messy auburn hair, leather jacket, freckles\", \"look\": \"mujer de unos 30 años, pelo caoba despeinado, chaqueta de cuero, pecas\", \"greeting\": \"*levanta la vista del mapa* Vaya, por fin llegas.\"}"),
                 usr(idea.ifBlank { "Invent an original, interesting character." }),
             ), g, 520,
         ) { acc += it; if (p != null) trackLog(ctx, acc, seen, p, listOf("name" to R.string.log_char, "personality" to R.string.log_personality, "appearance" to R.string.log_appearance, "greeting" to R.string.log_greeting)); true }
         val o = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: throw AiException(R.string.err_ai)
-        CharDraft(o.str("name"), if (o.str("gender") == "m") "m" else "f", o.str("personality"), o.str("speech"), o.str("appearance"), o.str("look").ifBlank { o.str("appearance") }, o.str("greeting"))
+        CharDraft(o.str("name").trim().substringBefore(' '), if (o.str("gender") == "m") "m" else "f", o.str("personality"), o.str("speech"), o.str("appearance"), o.str("look").ifBlank { o.str("appearance") }, o.str("greeting"))
     }
 
     // ---------- historias ----------
@@ -209,15 +209,15 @@ object Engine {
         val raw = gen(
             listOf(
                 sys("You design interactive stories. Create the world sheet as JSON. Rules: all text in ${Lang.name(lang)} EXCEPT each character's \"appearance\", which must be in English (visual description of 10-25 words: age, hair, clothes, build; no names); also give \"look\": the same description in ${Lang.name(lang)}. " +
-                    "Characters need real proper names (e.g. \"Lía Moreno\"), never roles. The FIRST character is the protagonist (the player). gender is \"f\" or \"m\". ${safety()}\n" +
-                    "Example output: {\"title\": \"El Último Tren\", \"tone\": \"nostálgico y tenso\", \"setting\": \"Una estación nevada...\", \"goal\": \"Descubrir quién envió la carta\", \"rules\": \"Sin magia; todo tiene explicación\", \"characters\": [{\"name\": \"Marta Vidal\", \"gender\": \"f\", \"appearance\": \"woman in her 30s, short black hair, long grey coat, tired green eyes\", \"look\": \"mujer de unos 30 años, pelo corto y negro, abrigo largo gris, ojos verdes cansados\"}]}"),
+                    "Characters need a real first name ONLY, a single word with no surname (e.g. \"Lía\"), never roles. The FIRST character is the protagonist (the player). gender is \"f\" or \"m\". ${safety()}\n" +
+                    "Example output: {\"title\": \"El Último Tren\", \"tone\": \"nostálgico y tenso\", \"setting\": \"Una estación nevada...\", \"goal\": \"Descubrir quién envió la carta\", \"rules\": \"Sin magia; todo tiene explicación\", \"characters\": [{\"name\": \"Marta\", \"gender\": \"f\", \"appearance\": \"woman in her 30s, short black hair, long grey coat, tired green eyes\", \"look\": \"mujer de unos 30 años, pelo corto y negro, abrigo largo gris, ojos verdes cansados\"}]}"),
                 usr("Idea: $idea" + if (genre.isNotBlank()) "\nGenre: $genre" else ""),
             ), grammar(ctx, "world"), 1200, 0.8f,
         ) { acc += it; if (p != null) trackLog(ctx, acc, seen, p, listOf("title" to R.string.log_title, "tone" to R.string.log_tone, "setting" to R.string.log_setting, "goal" to R.string.log_goal, "rules" to R.string.log_rules, "name" to R.string.log_char)); true }
         p?.add(ctx.getString(R.string.log_finishing))
         val o = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: throw AiException(R.string.err_ai)
         val chars = (o["characters"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject) }.map {
-            SChar(it.str("name"), if (it.str("gender") == "m") "m" else "f", it.str("appearance"), (System.nanoTime() xor it.str("name").hashCode().toLong()) and 0xFFFFFFFFL, look = it.str("look"))
+            SChar(it.str("name").trim().substringBefore(' '), if (it.str("gender") == "m") "m" else "f", it.str("appearance"), (System.nanoTime() xor it.str("name").hashCode().toLong()) and 0xFFFFFFFFL, look = it.str("look"))
         }
         if (chars.isEmpty()) throw AiException(R.string.err_ai)
         Story(title = o.str("title"), idea = idea, genre = genre, tone = o.str("tone"), setting = o.str("setting"), goal = o.str("goal"), rules = o.str("rules"), lang = lang, chars = chars)

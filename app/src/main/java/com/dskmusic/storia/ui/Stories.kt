@@ -19,6 +19,14 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Male
 import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.SentimentVerySatisfied
+import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Delete
@@ -56,7 +64,7 @@ import com.dskmusic.storia.tts.Voice
 import kotlinx.coroutines.launch
 
 private val genres = listOf("fantasy", "sci-fi", "mystery", "horror", "romance", "adventure", "comedy", "post-apocalyptic")
-private val genreEmoji = listOf("🧙", "🚀", "🕵️", "👻", "💖", "🧭", "😄", "🏚️")
+private val genreIcon = listOf(Icons.Default.AutoFixHigh, Icons.Default.RocketLaunch, Icons.Default.Search, Icons.Default.Bedtime, Icons.Default.Favorite, Icons.Default.Explore, Icons.Default.SentimentVerySatisfied, Icons.Default.Landscape)
 private val genreRes = listOf(R.string.g_fantasy, R.string.g_scifi, R.string.g_mystery, R.string.g_horror, R.string.g_romance, R.string.g_adventure, R.string.g_comedy, R.string.g_post)
 
 @Composable
@@ -79,7 +87,6 @@ fun StoryNewScreen(nav: Nav) {
     Box(Modifier.fillMaxSize()) {
         Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
             Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.new_story), style = MaterialTheme.typography.headlineSmall)
                 SectionCard(R.string.story_genre, Icons.Default.Category) {
                     genres.indices.chunked(2).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -87,13 +94,13 @@ fun StoryNewScreen(nav: Nav) {
                                 val sel = genre == i
                                 val pc = MaterialTheme.colorScheme.primary
                                 Row(
-                                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                                         .background(if (sel) pc.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
-                                        .border(if (sel) 2.dp else 1.dp, if (sel) pc else pc.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
-                                        .clickable { genre = if (sel) -1 else i }.padding(horizontal = 12.dp, vertical = 12.dp),
+                                        .border(if (sel) 2.dp else 1.dp, if (sel) pc else pc.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                                        .clickable { genre = if (sel) -1 else i }.padding(horizontal = 10.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text(genreEmoji[i], style = MaterialTheme.typography.titleMedium)
+                                    Icon(genreIcon[i], null, Modifier.size(18.dp), tint = if (sel) pc else MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(stringResource(genreRes[i]), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
@@ -102,23 +109,23 @@ fun StoryNewScreen(nav: Nav) {
                     }
                 }
                 SectionCard(R.string.story_idea, Icons.Default.AutoStories) {
-                    OutlinedTextField(idea, { idea = it.take(600) }, Modifier.fillMaxWidth(), minLines = 3, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.story_idea_hint)) })
-                    OutlinedButton({
-                        if (!Engine.llmReady()) { needModel = true; return@OutlinedButton }
-                        Creator.idea(ctx, genres.getOrNull(genre).orEmpty(), lang)
-                    }, Modifier.fillMaxWidth(), enabled = !busy) { Icon(Icons.Default.Casino, null, Modifier.size(18.dp)); Text(stringResource(R.string.random_idea), Modifier.padding(start = 6.dp)) }
-                }
-                SectionCard(R.string.narrator_voice, Icons.Default.RecordVoiceOver) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(narrator == "f", { narrator = "f" }, { Text(stringResource(R.string.gender_f)) }, Modifier.weight(1f), leadingIcon = { Icon(Icons.Default.Female, null, Modifier.size(18.dp)) })
-                        FilterChip(narrator == "m", { narrator = "m" }, { Text(stringResource(R.string.gender_m)) }, Modifier.weight(1f), leadingIcon = { Icon(Icons.Default.Male, null, Modifier.size(18.dp)) })
+                    OutlinedTextField(idea, { idea = it.take(600) }, Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.story_idea_hint)) })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton({
+                            if (!Engine.llmReady()) { needModel = true; return@OutlinedButton }
+                            Creator.idea(ctx, genres.getOrNull(genre).orEmpty(), lang)
+                        }, enabled = !busy) { Icon(Icons.Default.Casino, null, Modifier.size(18.dp)); Text(stringResource(R.string.random_idea), Modifier.padding(start = 6.dp), maxLines = 1) }
+                        Spacer(Modifier.weight(1f))
+                        Icon(Icons.Default.RecordVoiceOver, stringResource(R.string.narrator_voice), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        FilterChip(narrator == "f", { narrator = "f" }, { Icon(Icons.Default.Female, stringResource(R.string.gender_f), Modifier.size(18.dp)) })
+                        FilterChip(narrator == "m", { narrator = "m" }, { Icon(Icons.Default.Male, stringResource(R.string.gender_m), Modifier.size(18.dp)) })
                     }
                 }
                 Button({
                     if (!Engine.llmReady()) { needModel = true; return@Button }
                     if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(idea)) { notice.show(ctx.getString(R.string.err_minors), false); return@Button }
                     Creator.story(ctx, idea, genres.getOrNull(genre).orEmpty(), lang, narrator)
-                }, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp), enabled = idea.isNotBlank() && !busy) {
+                }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp), enabled = idea.isNotBlank() && !busy) {
                     Text(stringResource(if (busy) R.string.creating_world else R.string.start_story), style = MaterialTheme.typography.titleMedium)
                 }
                 prog?.let { ConsoleCard(it, onStop = { confirmStop = true }) }

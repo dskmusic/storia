@@ -81,6 +81,8 @@ fun SettingsScreen(nav: Nav) {
             SwitchRow(R.string.wifi_only, R.string.wifi_only_hint, p.wifiOnly) { p.wifiOnly = it }
             SwitchRow(R.string.keep_models, R.string.keep_models_hint, p.keepModels) { p.keepModels = it }
             SwitchRow(R.string.perf_mode, R.string.perf_mode_hint, p.perfMode) { p.perfMode = it }
+            ChoiceRow(R.string.threads_title, listOf(R.string.threads_0, R.string.threads_1, R.string.threads_2), p.threadMode) { p.threadMode = it }
+            Text(stringResource(listOf(R.string.threads_0_hint, R.string.threads_1_hint, R.string.threads_2_hint)[p.threadMode]), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SwitchRow(R.string.accel, R.string.accel_hint, p.accel) { p.accel = it; com.dskmusic.storia.ai.Ort.releaseAll() }
             HorizontalDivider()
             Section(R.string.content_section)

@@ -66,6 +66,9 @@ class Prefs(ctx: Context) {
 
     /** Modo contenido adulto = filtro de contenido sexual desactivado. Con él, el cambio de cara con caras guardadas se desactiva (política de Google Play). */
     val adult: Boolean get() = !contentFilter
+    private val _threads = mutableStateOf(sp.getInt("threadMode", 0))
+    /** Hilos del modelo: 0 = 6 y 6 (por defecto), 1 = 6 al escribir y 8 al leer, 2 = 4 y 4. */
+    var threadMode: Int get() = _threads.value; set(v) { _threads.value = v; sp.edit().putInt("threadMode", v).apply() }
     private val _perf = mutableStateOf(sp.getBoolean("perfMode", true))
     /** Modo rendimiento: pistas de CPU y prioridad de hilos mientras la IA trabaja. */
     var perfMode: Boolean get() = _perf.value; set(v) { _perf.value = v; sp.edit().putBoolean("perfMode", v).apply() }

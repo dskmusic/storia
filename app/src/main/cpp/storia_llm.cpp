@@ -85,7 +85,7 @@ extern "C" {
 
 // Carga el modelo (si es un GGUF partido, la ruta del primer trozo). Devuelve "" si todo va bien o el motivo del fallo.
 JNIEXPORT jstring JNICALL
-Java_com_dskmusic_storia_llm_Llm_nativeLoad(JNIEnv *env, jobject, jstring path, jint nCtx, jint nThreads, jstring libDir) {
+Java_com_dskmusic_storia_llm_Llm_nativeLoad(JNIEnv *env, jobject, jstring path, jint nCtx, jint nThreads, jint nThreadsBatch, jstring libDir) {
     std::lock_guard<std::mutex> lk(g_mu);
     freeAll();
     const char *p = env->GetStringUTFChars(path, nullptr);
@@ -111,7 +111,7 @@ Java_com_dskmusic_storia_llm_Llm_nativeLoad(JNIEnv *env, jobject, jstring path, 
     cp.swa_full = true;   // Gemma 3 (atención por ventana): sin esto, al reutilizar el prefijo se pierden celdas fuera de la ventana y degrada
     cp.kv_unified = true;   // las dos secuencias comparten las N_CTX celdas
     cp.n_threads = nThreads;
-    cp.n_threads_batch = nThreads;   // con 8 hilos el prompt iba +14 % en reposo, pero con el móvil cargado las esperas entre hilos lo empeoran
+    cp.n_threads_batch = nThreadsBatch;   // con 8 hilos el prompt iba +14 % en reposo, pero con el móvil cargado las esperas entre hilos lo empeoran
     cp.abort_callback = abortCb;
     g_ctx = llama_init_from_model(g_model, cp);
     if (!g_ctx) { freeAll(); return env->NewStringUTF("No hay memoria para el contexto"); }

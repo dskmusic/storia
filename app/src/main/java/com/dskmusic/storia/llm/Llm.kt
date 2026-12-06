@@ -16,11 +16,12 @@ fun interface Sink { fun onText(b: ByteArray): Boolean }
 /** llama.cpp por JNI: un solo modelo y contexto en memoria, con reutilización del KV-cache del prefijo común entre llamadas. */
 object Llm {
     const val N_CTX = 4096
-    private const val THREADS = 6   // medido en el 14T Pro: 6 hilos > 4 hilos (10,2 vs 7,6 tok/s)
+    /** Hilos (escribir, leer el prompt) según el ajuste: 0 = 6/6 (el mejor equilibrio medido en el 14T Pro), 1 = 6/8, 2 = 4/4. */
+    private fun threads(mode: Int) = when (mode) { 1 -> 6 to 8; 2 -> 4 to 4; else -> 6 to 6 }
 
     init { System.loadLibrary("storiallm") }
 
-    private external fun nativeLoad(path: String, nCtx: Int, nThreads: Int, libDir: String): String
+    private external fun nativeLoad(path: String, nCtx: Int, nThreads: Int, nThreadsBatch: Int, libDir: String): String
     private external fun nativeFree()
     private external fun nativeCancel()
     private external fun nativeUnpin(): Int
@@ -29,6 +30,7 @@ object Llm {
     private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, cb: Sink, prog: ProgSink): ByteArray?
 
     @Volatile private var loaded: String? = null
+    @Volatile private var loadedMode = 0
     /** Qwen3 1.7B es híbrido (piensa por defecto): se le cierra un bloque de razonamiento vacío para que escriba directo. El 4B Instruct-2507 no lo necesita. */
     val noThink get() = loaded?.let { it.startsWith("qwen3-17b") || it.startsWith("qwen3-06b") } == true
     /** Familia de plantilla del modelo cargado: "gemma", "llama" o "chatml". */
@@ -41,12 +43,14 @@ object Llm {
     @Synchronized fun ensure(ctx: Context): String? {
         val mm = StoriaApp.models
         val def = mm.selected(Catalog.LLM)?.takeIf { mm.isReady(it.id) } ?: return "model"
-        if (loaded == def.id) return null
+        val mode = StoriaApp.prefs.threadMode
+        if (loaded == def.id && loadedMode == mode) return null
+        if (loaded != null) { nativeFree(); loaded = null }
         val t0 = System.nanoTime()
-        val err = nativeLoad(mm.path(def, 0), N_CTX, THREADS, ctx.applicationInfo.nativeLibraryDir)
+        val err = nativeLoad(mm.path(def, 0), N_CTX, threads(mode).first, threads(mode).second, ctx.applicationInfo.nativeLibraryDir)
         android.util.Log.i("Storia", "llm load ${def.id}: '$err' in ${(System.nanoTime() - t0) / 1_000_000} ms")
         if (err.isNotEmpty()) { loaded = null; return err }
-        loaded = def.id; family = def.template
+        loaded = def.id; loadedMode = mode; family = def.template
         return null
     }
 

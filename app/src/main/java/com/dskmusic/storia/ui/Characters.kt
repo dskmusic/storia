@@ -5,6 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Male
+import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChatBubble
@@ -162,69 +168,75 @@ fun CharEditScreen(id: String?, nav: Nav) {
             },
         ) { pad ->
             Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.char_name)) })
-                Text(stringResource(R.string.char_gender), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(gender == "f", { gender = "f" }, { Text(stringResource(R.string.gender_f)) })
-                    FilterChip(gender == "m", { gender = "m" }, { Text(stringResource(R.string.gender_m)) })
-                }
-                OutlinedTextField(personality, { personality = it.take(600) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.char_personality)) }, minLines = 2)
-                OutlinedTextField(speech, { speech = it.take(400) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.char_speech)) }, minLines = 2)
-                OutlinedTextField(desc, { desc = it.take(400) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.char_desc)) }, supportingText = { Text(stringResource(R.string.char_desc_hint)) }, minLines = 2)
-                OutlinedTextField(greeting, { greeting = it.take(500) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.char_greeting)) }, minLines = 2)
-                Text(stringResource(R.string.char_lang), style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("" to stringResource(R.string.char_lang_default), "es" to "Español", "en" to "English").forEach { (k, l) -> FilterChip(lang == k, { lang = k }, { Text(l) }) }
-                }
-                // voz: 5 por género, con prueba
-                Text(stringResource(R.string.char_voice), style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val k = "sample"
-                    // frases de muestra ya grabadas (assets/voices): suenan al instante y sin el modelo de voz
-                    fun sample() {
-                        val sid = Voice.sid(gender, voice)
-                        val l = Lang.code(lang)
-                        val f = java.io.File(ctx.cacheDir, "voice_sample_${l}_$sid.wav")
-                        if (!f.isFile) runCatching { ctx.assets.open("voices/${l}_$sid.wav").use { i -> f.outputStream().use { o -> i.copyTo(o) } } }
-                        Speaker.stop()
-                        Speaker.speak(ctx, k, emptyList(), l, f) {}
+                SectionCard(R.string.sec_identity, Icons.Default.Person) {
+                    OutlinedTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), leadingIcon = { Icon(Icons.Default.Person, null) }, label = { Text(stringResource(R.string.char_name)) })
+                    Text(stringResource(R.string.char_gender), style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(gender == "f", { gender = "f" }, { Text(stringResource(R.string.gender_f)) }, Modifier.weight(1f), leadingIcon = { Icon(Icons.Default.Female, null, Modifier.size(18.dp)) })
+                        FilterChip(gender == "m", { gender = "m" }, { Text(stringResource(R.string.gender_m)) }, Modifier.weight(1f), leadingIcon = { Icon(Icons.Default.Male, null, Modifier.size(18.dp)) })
                     }
-                    (0..4).forEach { v -> FilterChip(voice == v, { voice = v; Speaker.stop(); sample() }, { Text(stringResource(R.string.voice_n, v + 1)) }) }
-                    val playing = Speaker.playing == k || Speaker.preparing == k
-                    OutlinedButton({ if (playing) Speaker.stop() else sample() }) { Icon(if (playing) Icons.Default.Stop else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(stringResource(R.string.listen), Modifier.padding(start = 4.dp), maxLines = 1) }
                 }
-                // retrato
-                Text(stringResource(R.string.char_portrait), style = MaterialTheme.typography.labelLarge)
-                val pfile = store.media(base.id, "portrait.jpg")
-                val busy = ImageGen.isQueued(key)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    val img = rememberImage(pfile.takeIf { cur.portrait }, 512)
-                    Box(Modifier.size(140.dp).clip(RoundedCornerShape(16.dp)).clickable(enabled = img != null) { viewer = pfile }, contentAlignment = Alignment.Center) {
-                        if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Avatar(null, 140.dp)
-                        if (busy) CircularProgressIndicator()
+                SectionCard(R.string.sec_mind, Icons.Default.Psychology) {
+                    OutlinedTextField(personality, { personality = it.take(600) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), label = { Text(stringResource(R.string.char_personality)) }, minLines = 2)
+                    OutlinedTextField(speech, { speech = it.take(400) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), label = { Text(stringResource(R.string.char_speech)) }, minLines = 2)
+                    OutlinedTextField(greeting, { greeting = it.take(500) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), label = { Text(stringResource(R.string.char_greeting)) }, minLines = 2)
+                }
+                SectionCard(R.string.sec_voice, Icons.Default.RecordVoiceOver) {
+                    Text(stringResource(R.string.char_lang), style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("" to stringResource(R.string.char_lang_default), "es" to "Español", "en" to "English").forEach { (k, l) -> FilterChip(lang == k, { lang = k }, { Text(l) }) }
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button({
-                            if (desc.isBlank()) { notice.show(ctx.getString(R.string.err_need_desc), false); return@Button }
-                            val d = draft(); store.save(d)
-                            scope.launch {
-                                translating = true
-                                val en = try { Engine.english(ctx, d) } finally { translating = false }
-                                val ok = ImageGen.enqueue(ctx, ImgReq(key, ImageGen.compose("portrait of $en, face closeup, looking at the camera"), d.seed, pfile, portrait = true, faceId = d.faceId) { r ->
-                                    if (r.ok) store.character(d.id)?.let { store.save(it.copy(portrait = true, mouth = r.mouth?.toList().orEmpty())) }
-                                    else if (r.err != 0) notice.show(ctx.getString(r.err), false)
-                                })
-                                if (!ok && ImageGen.needModel != null) needGroup = Catalog.GEN
-                            }
-                        }, enabled = !busy && !translating) { Text(stringResource(if (cur.portrait) R.string.portrait_redo else R.string.portrait_make), maxLines = 1) }
-                        if (busy) TextButton({ ImageGen.cancel(key) }) { Text(stringResource(R.string.cancel)) }
-                        Text(stringResource(R.string.portrait_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // voz: 5 por género, con prueba
+                    Text(stringResource(R.string.char_voice), style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val k = "sample"
+                        // frases de muestra ya grabadas (assets/voices): suenan al instante y sin el modelo de voz
+                        fun sample() {
+                            val sid = Voice.sid(gender, voice)
+                            val l = Lang.code(lang)
+                            val f = java.io.File(ctx.cacheDir, "voice_sample_${l}_$sid.wav")
+                            if (!f.isFile) runCatching { ctx.assets.open("voices/${l}_$sid.wav").use { i -> f.outputStream().use { o -> i.copyTo(o) } } }
+                            Speaker.stop()
+                            Speaker.speak(ctx, k, emptyList(), l, f) {}
+                        }
+                        (0..4).forEach { v -> FilterChip(voice == v, { voice = v; Speaker.stop(); sample() }, { Text(stringResource(R.string.voice_n, v + 1)) }) }
+                        val playing = Speaker.playing == k || Speaker.preparing == k
+                        OutlinedButton({ if (playing) Speaker.stop() else sample() }) { Icon(if (playing) Icons.Default.Stop else Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Text(stringResource(R.string.listen), Modifier.padding(start = 4.dp), maxLines = 1) }
+                    }
+                }
+                SectionCard(R.string.char_desc, Icons.Default.Palette) {
+                    OutlinedTextField(desc, { desc = it.take(400) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), label = { Text(stringResource(R.string.char_desc)) }, supportingText = { Text(stringResource(R.string.char_desc_hint)) }, minLines = 2)
+                    // retrato
+                    val pfile = store.media(base.id, "portrait.jpg")
+                    val busy = ImageGen.isQueued(key)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        val img = rememberImage(pfile.takeIf { cur.portrait }, 512)
+                        Box(Modifier.size(140.dp).clip(RoundedCornerShape(16.dp)).clickable(enabled = img != null) { viewer = pfile }, contentAlignment = Alignment.Center) {
+                            if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Avatar(null, 140.dp)
+                            if (busy) CircularProgressIndicator()
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button({
+                                if (desc.isBlank()) { notice.show(ctx.getString(R.string.err_need_desc), false); return@Button }
+                                val d = draft(); store.save(d)
+                                scope.launch {
+                                    translating = true
+                                    val en = try { Engine.english(ctx, d) } finally { translating = false }
+                                    val ok = ImageGen.enqueue(ctx, ImgReq(key, ImageGen.compose("portrait of $en, face closeup, looking at the camera"), d.seed, pfile, portrait = true, faceId = d.faceId) { r ->
+                                        if (r.ok) store.character(d.id)?.let { store.save(it.copy(portrait = true, mouth = r.mouth?.toList().orEmpty())) }
+                                        else if (r.err != 0) notice.show(ctx.getString(r.err), false)
+                                    })
+                                    if (!ok && ImageGen.needModel != null) needGroup = Catalog.GEN
+                                }
+                            }, enabled = !busy && !translating) { Text(stringResource(if (cur.portrait) R.string.portrait_redo else R.string.portrait_make), maxLines = 1) }
+                            if (busy) TextButton({ ImageGen.cancel(key) }) { Text(stringResource(R.string.cancel)) }
+                            Text(stringResource(R.string.portrait_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
                 // cara guardada
                 val faces = StoriaApp.faces.items
-                if (faces.isNotEmpty()) {
-                    Text(stringResource(R.string.char_face), style = MaterialTheme.typography.labelLarge)
+                if (faces.isNotEmpty()) SectionCard(R.string.char_face, Icons.Default.Face) {
                     Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(faceId.isEmpty(), { faceId = "" }, { Text(stringResource(R.string.face_none)) })
                         faces.forEach { f -> FilterChip(faceId == f.id, { faceId = f.id }, { Text(f.name) }, leadingIcon = { Icon(Icons.Default.Face, null, Modifier.size(16.dp)) }, enabled = !StoriaApp.prefs.adult) }

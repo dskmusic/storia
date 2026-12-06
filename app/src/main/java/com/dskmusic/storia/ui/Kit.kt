@@ -193,3 +193,20 @@ fun GenTime(ms: Long, modifier: Modifier = Modifier, label: Int = R.string.gen_i
     val t = if (ms < 60_000) "%.1f s".format(ms / 1000f) else "%d:%02d".format(ms / 60_000, ms / 1000 % 60)
     Text(stringResource(label, t), modifier, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
+
+/** Tarjeta de sección de los formularios: icono en círculo con el acento + título, y el contenido dentro. */
+@Composable
+fun SectionCard(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val a = MaterialTheme.colorScheme.primary
+    val shape = RoundedCornerShape(22.dp)
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth().clip(shape).background(a.copy(alpha = 0.07f).compositeOver(MaterialTheme.colorScheme.surfaceVariant)).border(1.dp, a.copy(alpha = 0.25f), shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(32.dp).clip(CircleShape).background(a.copy(alpha = 0.18f)), contentAlignment = androidx.compose.ui.Alignment.Center) { Icon(icon, null, Modifier.size(18.dp), tint = a) }
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = a)
+        }
+        content()
+    }
+}

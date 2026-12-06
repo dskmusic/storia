@@ -334,4 +334,7 @@
     <string name="stop_gen_char">The character being created will be discarded.</string>
     <string name="help_lock_t">Password protection</string>
     <string name="help_lock_b">In the ⋮ menu of a chat or story choose \"Protect with password\". It will ask for it every time you open or export it, its text and images are hidden from the lists, search and gallery, and it locks again when you leave the app. It does not encrypt the files, and if you forget the password you can only delete the item.</string>
+    <string name="sec_identity">Identity</string>
+    <string name="sec_mind">Character</string>
+    <string name="sec_voice">Voice and language</string>
 </resources>

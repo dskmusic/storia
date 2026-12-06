@@ -334,4 +334,7 @@
     <string name="stop_gen_char">Se descartará el personaje que se está creando.</string>
     <string name="help_lock_t">Protección con contraseña</string>
     <string name="help_lock_b">En el menú ⋮ de un chat o historia elige «Proteger con contraseña». La pedirá cada vez que lo abras o exportes, su texto e imágenes se ocultan en las listas, el buscador y la galería, y se vuelve a bloquear al salir de la app. No cifra los archivos y, si olvidas la contraseña, solo podrás borrarlo.</string>
+    <string name="sec_identity">Identidad</string>
+    <string name="sec_mind">Carácter</string>
+    <string name="sec_voice">Voz e idioma</string>
 </resources>

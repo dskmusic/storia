@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -82,6 +83,7 @@ fun ModelsScreen(nav: Nav) {
     Scaffold(topBar = { TopAppBar(title = { AppTitle(26.sp, showBy = false) }, navigationIcon = { BackButton { nav.pop() } }) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.models_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FreeMemoryRow()
             Catalog.groups.forEach { g ->
                 Section(groupTitle(g))
                 val lc = com.dskmusic.storia.llm.Lang.code()
@@ -102,7 +104,7 @@ private fun ModelCard(def: ModelDef, download: (String) -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(chosen, { StoriaApp.prefs.setModel(def.group, def.id) })
+                RadioButton(chosen, { StoriaApp.prefs.setModel(def.group, def.id); if (!chosen) freeModels() })
                 Column(Modifier.weight(1f)) {
                     Text("${def.name} · ${stringResource(tierLabel(def.tier))}" + (if (def.group == Catalog.LLM) " · " + def.langs.joinToString("/") { it.uppercase() } else ""), style = MaterialTheme.typography.titleSmall)
                     Text("${sizeText(def.totalSize)} · ${def.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -173,4 +175,31 @@ fun NeedModelDialog(group: String, onDismiss: () -> Unit, onManage: () -> Unit, 
         },
         dismissButton = { Row { TextButton(onManage) { Text(stringResource(R.string.manage_models)) }; TextButton(onDismiss) { Text(stringResource(R.string.close)) } } },
     )
+}
+
+/** Descarga de la RAM todos los modelos si no hay un trabajo de IA en marcha (true si lo hizo). */
+private fun freeModels(): Boolean {
+    val l = com.dskmusic.storia.llm.Resident.lock
+    if (!l.tryLock()) return false
+    try { com.dskmusic.storia.llm.Resident.releaseAll() } finally { l.unlock() }
+    return true
+}
+
+/** Opción temporal de pruebas: libera los modelos de la memoria y muestra la RAM libre. */
+@Composable
+private fun FreeMemoryRow() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var msg by remember { mutableStateOf("") }
+    fun avail(): String { val mi = android.app.ActivityManager.MemoryInfo(); ctx.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi); return "%.1f GB".format(mi.availMem / 1073741824f) }
+    LaunchedEffect(Unit) { msg = ctx.getString(R.string.free_ram_now, avail()) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton({
+            scope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                val ok = freeModels(); kotlinx.coroutines.delay(400)
+                msg = ctx.getString(if (ok) R.string.free_ram_done else R.string.free_ram_busy, avail())
+            }
+        }) { Text(stringResource(R.string.free_ram_btn)) }
+        Text(msg, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

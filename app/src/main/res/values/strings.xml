@@ -349,4 +349,8 @@
     <string name="g_erotic">Erotic</string>
     <string name="g_custom">Custom…</string>
     <string name="genre_custom_hint">Your genre (e.g. cyberpunk noir, cozy fantasy)</string>
+    <string name="free_ram_btn">Free memory</string>
+    <string name="free_ram_now">Free RAM: %1$s</string>
+    <string name="free_ram_done">Models unloaded. Free RAM: %1$s</string>
+    <string name="free_ram_busy">AI job running, try later. Free RAM: %1$s</string>
 </resources>

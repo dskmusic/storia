@@ -163,7 +163,7 @@ fun PerfScreen(nav: Nav) {
                         "text" -> Text(stringResource(R.string.perf_text_res, f1(r.readTps), f1(r.writeTps), f1(r.totalMs / 1000f)))
                         else -> Text(stringResource(R.string.perf_time_res, f1(r.totalMs / 1000f)))
                     }
-                    Text(stringResource(R.string.perf_cond, r.threads, stringResource(if (r.perf) R.string.on else R.string.perf_off), r.ramMb), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.perf_cond, r.threads, stringResource(if (r.perf) R.string.perf_on else R.string.perf_off), r.ramMb), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (sample.isNotEmpty()) {
                     Text(stringResource(R.string.perf_sample), style = MaterialTheme.typography.titleSmall)

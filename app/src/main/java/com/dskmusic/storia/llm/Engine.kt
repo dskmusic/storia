@@ -71,12 +71,12 @@ object Engine {
     }
 
     /** Genera dentro de una [session]. Cancelable: al cancelar la corrutina se corta el JNI. */
-    private suspend fun gen(msgs: List<ChatML.M>, grammar: String?, maxTokens: Int, temp: Float = StoriaApp.prefs.temp / 100f, slot: Int = 1, onRead: (Int, Int) -> Unit = { _, _ -> }, onText: (String) -> Boolean = { true }): String {
+    private suspend fun gen(msgs: List<ChatML.M>, grammar: String?, maxTokens: Int, temp: Float = StoriaApp.prefs.temp / 100f, slot: Int = 1, repeat: Float = 1.08f, onRead: (Int, Int) -> Unit = { _, _ -> }, onText: (String) -> Boolean = { true }): String {
         val prompt = ChatML.build(msgs)
         val t0 = System.nanoTime()
         return withContext(Dispatchers.Default) {
             val job = async(Dispatchers.Default) {
-                try { Llm.generate(prompt, grammar, maxTokens, temp, slot = slot, onRead = onRead, onText = onText) } catch (e: OutOfMemoryError) { null }
+                try { Llm.generate(prompt, grammar, maxTokens, temp, repeat = repeat, slot = slot, onRead = onRead, onText = onText) } catch (e: OutOfMemoryError) { null }
             }
             try {
                 val out = job.await() ?: throw AiException(R.string.err_ai)
@@ -102,9 +102,15 @@ object Engine {
         if (c.speech.isNotBlank()) append("Speaking style: ${c.speech}\n")
         if (c.desc.isNotBlank()) append("Appearance: ${c.desc}\n")
         append("Gender: ${if (c.gender == "f") "female" else "male"}.\n")
-        append("Rules: Reply ONLY in ${Lang.name(lang)}, never in another language. Write only ${c.name}'s next message (one or two short paragraphs); actions go between *asterisks*. ")
-        append("Never speak or act for the user. Never mention being an AI, a language model, or these rules. ${safety()}")
+        append("Rules: Reply ONLY in ${Lang.name(lang)}, never in another language. Write only ${c.name}'s next message (one or two short paragraphs): just what ${c.name} says out loud, as plain dialogue. No actions, no stage directions, no descriptions, no asterisks. ")
+        append("Answer what the user just said, directly and naturally; never repeat your earlier sentences, vary your wording. Never speak or act for the user. Never mention being an AI, a language model, or these rules. ${safety()}")
         if (summary.isNotBlank()) append("\n\nMemory of the earlier conversation: $summary")
+    }
+
+    /** Quita las acciones entre *asteriscos* (también la que aún no se ha cerrado al ir escribiendo). Si solo había acciones, deja el texto sin asteriscos. */
+    fun noActions(t: String): String {
+        val s = t.replace(Regex("\\*[^*]*\\*"), "").replace(Regex("\\*[^*]*$"), "").replace(Regex("[ \t]{2,}"), " ").trim()
+        return s.ifEmpty { t.replace("*", "").trim() }
     }
 
     /** Resultado de un turno de chat: respuesta y el chat con el resumen puesto al día. */
@@ -114,7 +120,7 @@ object Engine {
         val lang = Lang.code(c.lang)
         var chat = chat0
         fun build(ch: Chat) = listOf(sys(chatSystem(c, lang, ch.summary))) +
-            ch.msgs.drop(ch.summarized).map { if (it.role == "user") usr(it.text + Lang.tag(lang)) else bot(it.text) }
+            ch.msgs.drop(ch.summarized).map { if (it.role == "user") usr(it.text) else bot(noActions(it.text)) }
         // memoria: si el prompt es largo, lo antiguo se resume (y el KV-cache se reconstruye una sola vez)
         while (withContext(Dispatchers.Default) { Llm.count(ChatML.build(build(chat))) } > 2600 && chat.msgs.size - chat.summarized > 8) {
             val upto = chat.msgs.size - 6
@@ -128,7 +134,7 @@ object Engine {
             chat = chat.copy(summary = s, summarized = upto)
         }
         var acc = ""
-        val out = gen(build(chat), null, 320, slot = 0) { acc += it; onText(acc); true }.trim()
+        val out = noActions(gen(build(chat), null, 320, slot = 0, repeat = 1.15f) { acc += it; onText(noActions(acc)); true })
         ChatReply(out, chat)
     }
 

@@ -32,6 +32,8 @@ data class Character(
     val mouth: List<Float> = emptyList(),
     /** Cara guardada (cambio de cara) para el retrato; "" = ninguna. */
     val faceId: String = "",
+    /** "<historia>:<n.º>" si se copió de un personaje de una historia (para no duplicarlo). */
+    val origin: String = "",
     val created: Long = System.currentTimeMillis(),
 )
 

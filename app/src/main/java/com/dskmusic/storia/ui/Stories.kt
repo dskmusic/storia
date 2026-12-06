@@ -1,5 +1,7 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -107,11 +109,15 @@ fun StoryNewScreen(nav: Nav) {
     val prog = if (Creator.storyBusy) Creator.storyProg else if (Creator.ideaBusy) Creator.ideaProg else null
     // el trabajo es de la app: esta pantalla solo se registra para saltar a la historia cuando esté lista
     DisposableEffect(Unit) { Creator.onStoryReady = { id -> nav.replace(Screen.Play(id)) }; onDispose { Creator.onStoryReady = null } }
-    LaunchedEffect(Creator.ideaResult) { Creator.ideaResult?.let { idea = it; Creator.ideaResult = null } }
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    var premiseY by remember { mutableStateOf(0) }
+    // al empezar a generar se baja a la consola; al acabar la premisa se sube a la premisa
+    LaunchedEffect(prog != null) { if (prog != null) { kotlinx.coroutines.delay(200); scroll.animateScrollTo(scroll.maxValue) } }
+    LaunchedEffect(Creator.ideaResult) { Creator.ideaResult?.let { idea = it; Creator.ideaResult = null; scroll.animateScrollTo(premiseY) } }
     LaunchedEffect(Creator.error) { Creator.error?.let { notice.show(it, false); Creator.error = null } }
     Box(Modifier.fillMaxSize()) {
         Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
-            Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ModelPicker()
                 SectionCard(R.string.story_genre, Icons.Default.Category) {
                     genres.indices.chunked(2).forEach { row ->
@@ -136,7 +142,7 @@ fun StoryNewScreen(nav: Nav) {
                     }
                     if (genre == CUSTOM) OutlinedTextField(customGenre, { customGenre = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.genre_custom_hint)) })
                 }
-                SectionCard(R.string.story_idea, Icons.Default.AutoStories) {
+                Box(Modifier.onGloballyPositioned { premiseY = it.positionInParent().y.toInt() }) { SectionCard(R.string.story_idea, Icons.Default.AutoStories) {
                     OutlinedTextField(idea, { idea = it.take(600) }, Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.story_idea_hint)) })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton({
@@ -150,7 +156,7 @@ fun StoryNewScreen(nav: Nav) {
                         FilterChip(narrator == "f", { narrator = "f" }, { Text(stringResource(R.string.gender_f)) })
                         FilterChip(narrator == "m", { narrator = "m" }, { Text(stringResource(R.string.gender_m)) })
                     }
-                }
+                } }
                 SectionCard(R.string.sec_protagonist, Icons.Default.Person) {
                     ChoiceRow(null, listOf(R.string.pg_f, R.string.pg_m, R.string.pg_nb, R.string.pg_fl, R.string.pg_other, R.string.pg_surprise), pg) { pg = it }
                     if (pg == 4) OutlinedTextField(pgText, { pgText = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.pg_other_hint)) })
@@ -200,6 +206,7 @@ fun PlayScreen(id: String, nav: Nav) {
     var free by remember { mutableStateOf("") }
     var needGroup by remember { mutableStateOf<String?>(null) }
     var showChars by remember { mutableStateOf(false) }
+    var charDetail by remember { mutableStateOf<Int?>(null) }
     var showMaterial by remember { mutableStateOf(false) }
     var exportDlg by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf<java.io.File?>(null) }
@@ -316,7 +323,7 @@ fun PlayScreen(id: String, nav: Nav) {
         text = {
             Column(Modifier.hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 story.chars.forEachIndexed { i, c ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().clickable { charDetail = i }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val pd = ImageGen.isQueued("$id:c$i")
                         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                             Avatar(c.img.takeIf { it.isNotEmpty() }?.let { store.media(id, it) }, 64.dp, Modifier.clickable(enabled = !pd) {
@@ -336,6 +343,24 @@ fun PlayScreen(id: String, nav: Nav) {
         },
         confirmButton = { TextButton({ showChars = false }) { Text(stringResource(R.string.close)) } },
     )
+    charDetail?.let { i ->
+        val c = story.chars.getOrNull(i)
+        if (c == null) charDetail = null else AlertDialog(
+            onDismissRequest = { charDetail = null },
+            title = { Text(c.name) },
+            text = {
+                Column(Modifier.hintedScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val file = c.img.takeIf { it.isNotEmpty() }?.let { store.media(id, it) }
+                    val bmp = rememberImage(file, 1024)
+                    if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { viewerRegen = null; viewer = file }, contentScale = androidx.compose.ui.layout.ContentScale.FillWidth)
+                    else OutlinedButton({ if (!StoryRunner.portrait(ctx, id, i)) needGroup = Catalog.GEN }, enabled = !ImageGen.isQueued("$id:c$i")) { Text(stringResource(R.string.gen_portrait)) }
+                    Text(c.look.ifBlank { c.desc }, style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = { Button({ charDetail = null; nav.push(Screen.Chat(chatWithStoryChar(story, i))) }) { Text(stringResource(R.string.chat_with, c.name)) } },
+            dismissButton = { TextButton({ charDetail = null }) { Text(stringResource(R.string.close)) } },
+        )
+    }
     viewer?.let { ImageViewer(it, viewerRegen) { viewer = null; viewerRegen = null } }
     if (exportDlg) ExportDialog(id, true) { exportDlg = false }
     needGroup?.let { g -> NeedModelDialog(g, { needGroup = null }, { needGroup = null; nav.push(Screen.Models) }) { needGroup = null } }

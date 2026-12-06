@@ -52,6 +52,34 @@ fun startChat(c: Character): String {
     return chat.id
 }
 
+/**
+ * Copia el personaje [idx] de una historia a la lista de personajes (con su retrato, si lo tiene) y abre un chat con él.
+ * Lleva contexto de la historia; la copia y el chat sobreviven si se borra la historia.
+ */
+fun chatWithStoryChar(story: com.dskmusic.storia.data.Story, idx: Int): String {
+    val st = StoriaApp.store
+    val c = story.chars[idx]
+    val origin = "${story.id}:$idx"
+    val es = story.lang == "es"
+    val ctx = buildString {
+        append(if (es) "Personaje de la historia «${story.title}». " else "Character from the story \"${story.title}\". ")
+        if (story.setting.isNotBlank()) append((if (es) "Ambientación: " else "Setting: ") + story.setting.trim() + " ")
+        if (story.tone.isNotBlank()) append((if (es) "Tono: " else "Tone: ") + story.tone.trim() + ". ")
+        val recent = story.turns.lastOrNull()?.narration?.trim().orEmpty().ifBlank { story.summary }
+        if (recent.isNotBlank()) append((if (es) "Lo último que ha pasado: " else "What just happened: ") + recent.take(350))
+    }.take(900)
+    val existing = st.characters.firstOrNull { it.origin == origin }
+    val ch = (existing ?: Character(origin = origin)).copy(
+        name = c.name, gender = c.gender, desc = c.look.ifBlank { c.desc }, descEn = c.desc, descEnSrc = c.look.ifBlank { c.desc }.trim().hashCode(),
+        personality = ctx, lang = story.lang, voice = c.voice, seed = c.seed,
+    ).let { base ->
+        val src = c.img.takeIf { it.isNotEmpty() }?.let { st.media(story.id, it) }?.takeIf { it.exists() }
+        if (src != null) { src.copyTo(st.media(base.id, "portrait.jpg"), overwrite = true); base.copy(portrait = true) } else base
+    }
+    st.save(ch)
+    return startChat(ch)
+}
+
 @Composable
 fun CharactersScreen(nav: Nav) {
     val ctx = LocalContext.current

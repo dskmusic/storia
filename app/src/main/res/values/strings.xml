@@ -402,4 +402,5 @@
     <string name="model_desc_lfm25_12b">Very fast with good Spanish; short texts.</string>
     <string name="model_desc_granite4_1b">From IBM: dependable, medium speed; Spanish can improve.</string>
     <string name="model_desc_qwen3_06b_abl">Uncensored and light; very short texts.</string>
+    <string name="gen_portrait">Generate portrait</string>
 </resources>

@@ -38,6 +38,8 @@ private val topics = listOf(
     R.string.help_voice_t to R.string.help_voice_b,
     R.string.help_stories_t to R.string.help_stories_b,
     R.string.help_images_t to R.string.help_images_b,
+    R.string.help_viewer_t to R.string.help_viewer_b,
+    R.string.help_lists_t to R.string.help_lists_b,
     R.string.help_export_t to R.string.help_export_b,
     R.string.help_models_t to R.string.help_models_b,
     R.string.help_content_t to R.string.help_content_b,

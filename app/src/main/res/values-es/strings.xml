@@ -200,15 +200,15 @@
     <string name="help_intro">Todo lo que puedes hacer con Storia. Toca una tarjeta para desplegarla.</string>
     <string name="help_footer">Si una respuesta no es la que querías, regenérala o dilo de otra forma.</string>
     <string name="help_chars_t">Personajes</string>
-    <string name="help_chars_b">Crea un personaje con nombre, personalidad, forma de hablar y aspecto, o deja que la IA lo invente. Elige una voz acorde al género y dibuja un retrato.</string>
+    <string name="help_chars_b">Crea un personaje con nombre, personalidad, forma de hablar y aspecto, o deja que la IA lo invente. Escribe el aspecto en tu idioma: se traduce solo para dibujarlo. Elige una voz acorde al género y dibuja un retrato.</string>
     <string name="help_chat_t">Chat</string>
-    <string name="help_chat_b">Habla con un personaje. Recuerda la conversación y resume sola los mensajes antiguos. Bajo cada respuesta puedes escucharla, ilustrarla, copiarla o regenerarla.</string>
+    <string name="help_chat_b">Habla con un personaje. Recuerda la conversación y resume sola los mensajes antiguos. Bajo cada respuesta puedes escucharla, ilustrarla, copiarla o regenerarla. Mientras escribe ves un cronómetro, y bajo cada respuesta cuánto tardó.</string>
     <string name="help_voice_t">Voz</string>
     <string name="help_voice_b">Las voces solo se generan al pulsar Escuchar, nunca solas. El audio se guarda para repetirlo y exportarlo.</string>
     <string name="help_stories_t">Historias</string>
-    <string name="help_stories_b">Describe una premisa y la IA crea el mundo y sus personajes. En cada turno eliges una opción o escribes tu acción. Puedes deshacer el último turno.</string>
+    <string name="help_stories_b">Describe una premisa y la IA crea el mundo y sus personajes. En cada turno eliges una opción o escribes tu acción. Una tarjeta te dice qué está haciendo la IA (leyendo, narrando, preparando opciones…) y puedes pararla, salvo el primer párrafo, porque sin él no hay historia. Puedes deshacer el último turno. Con el icono de personajes los ves, dibujas sus retratos (toca uno para abrirlo, mejorar las caras o regenerarlo) y lees su aspecto en tu idioma.</string>
     <string name="help_images_t">Imágenes</string>
-    <string name="help_images_b">Las imágenes se dibujan en segundo plano, de una en una, mientras sigues leyendo. También puedes dibujar la portada y el retrato de cada personaje.</string>
+    <string name="help_images_b">Las imágenes se dibujan en segundo plano, de una en una, mientras sigues leyendo, con cronómetro y botón de parar. Bajo cada imagen ves cuánto tardó. También puedes dibujar la portada de la historia y el retrato de cada personaje.</string>
     <string name="help_export_t">Exportar</string>
     <string name="help_export_b">Exporta una historia como libro PDF (portada, personajes y capítulos ilustrados), un chat como PDF o texto, o todo en un ZIP con el PDF, imágenes, textos y audios.</string>
     <string name="help_models_t">Modelos de IA</string>
@@ -294,4 +294,8 @@
     <string name="story_begin">Comenzar la historia</string>
     <string name="regen_title">¿Regenerar el retrato?</string>
     <string name="regen_body">Se dibujará un retrato nuevo y el actual se perderá.</string>
+    <string name="help_viewer_t">Visor y caras</string>
+    <string name="help_viewer_b">Toca cualquier imagen para verla a pantalla completa: pellizca o toca dos veces para ampliar, arrastra para moverte y guárdala en la galería del móvil. «Mejorar caras» restaura las caras y muestra un deslizador antes/después (arrastra la línea y amplía con dos dedos para comparar). Si te quedas con la mejora, la imagen se sustituye en todos los sitios donde aparece.</string>
+    <string name="help_lists_t">Buscar, ordenar y renombrar</string>
+    <string name="help_lists_b">Los chats, las historias, los personajes y la galería tienen buscador (mira también dentro de los textos, sin distinguir tildes) y menú de orden. Con el menú ⋮ puedes renombrar, exportar o borrar. En la galería también puedes renombrar y borrar imágenes.</string>
 </resources>

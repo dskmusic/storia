@@ -200,15 +200,15 @@
     <string name="help_intro">Everything you can do with Storia. Tap a card to expand it.</string>
     <string name="help_footer">If a reply is not what you wanted, regenerate it or rephrase.</string>
     <string name="help_chars_t">Characters</string>
-    <string name="help_chars_b">Create a character with name, personality, how they speak and appearance, or let the AI invent one. Choose a voice that matches the gender and draw a portrait.</string>
+    <string name="help_chars_b">Create a character with name, personality, speaking style and appearance, or let the AI invent one. Write the appearance in your language: it is translated automatically to draw it. Pick a voice that matches the gender and draw a portrait.</string>
     <string name="help_chat_t">Chat</string>
-    <string name="help_chat_b">Talk with a character. It remembers the conversation and summarizes old messages automatically. Under each reply you can listen, illustrate, copy or regenerate it.</string>
+    <string name="help_chat_b">Talk to a character. It remembers the conversation and summarizes old messages by itself. Under each reply you can listen to it, illustrate it, copy it or regenerate it. While it writes you see a timer, and under each finished reply how long it took.</string>
     <string name="help_voice_t">Voice</string>
     <string name="help_voice_b">Voices are generated only when you press Listen, never automatically. The audio is saved so you can replay it and export it.</string>
     <string name="help_stories_t">Stories</string>
-    <string name="help_stories_b">Describe a premise and the AI builds the world and its characters. Each turn you choose an option or write your own action. You can undo the last turn.</string>
+    <string name="help_stories_b">Describe a premise and the AI builds the world and its characters. Each turn you pick an option or write your own action. A status card tells you what the AI is doing (reading, narrating, preparing options…) and you can stop it, except for the very first paragraph, since without it there is no story. You can undo the last turn. Tap the characters icon to see them, draw their portraits (tap one to open it, improve faces or regenerate) and read their look in your language.</string>
     <string name="help_images_t">Images</string>
-    <string name="help_images_b">Images are drawn in the background, one at a time, while you keep reading. You can also draw the cover and the portrait of each character.</string>
+    <string name="help_images_b">Images are drawn in the background, one at a time, while you keep reading, with a timer and a stop button. Below each image you see how long it took. You can also draw the story cover and each character\'s portrait.</string>
     <string name="help_export_t">Export</string>
     <string name="help_export_b">Export a story as a PDF book (cover, characters and illustrated chapters), a chat as PDF or text, or everything as a ZIP with the PDF, images, texts and audios.</string>
     <string name="help_models_t">AI models</string>
@@ -294,4 +294,8 @@
     <string name="story_begin">Start the story</string>
     <string name="regen_title">Regenerate portrait?</string>
     <string name="regen_body">A new portrait will be drawn and the current one will be lost.</string>
+    <string name="help_viewer_t">Viewer and faces</string>
+    <string name="help_viewer_b">Tap any image to see it full screen: pinch or double-tap to zoom, drag to move, save it to your phone gallery. \"Improve faces\" restores the faces and shows a before/after slider (drag the line, zoom in with two fingers to compare). If you keep the improvement, the image is replaced everywhere it appears.</string>
+    <string name="help_lists_t">Search, sort and rename</string>
+    <string name="help_lists_b">Chats, stories, characters and the gallery have a search box (it looks inside the texts too, ignoring accents) and a sort menu. Use the ⋮ menu to rename, export or delete. In the gallery you can also rename and delete images.</string>
 </resources>

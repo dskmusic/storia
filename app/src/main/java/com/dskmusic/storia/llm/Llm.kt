@@ -25,6 +25,8 @@ object Llm {
     private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, cb: Sink, prog: ProgSink): ByteArray?
 
     @Volatile private var loaded: String? = null
+    /** Qwen3 1.7B es híbrido (piensa por defecto): se le cierra un bloque de razonamiento vacío para que escriba directo. El 4B Instruct-2507 no lo necesita. */
+    val noThink get() = loaded?.startsWith("qwen3-17b") == true
     val isLoaded get() = loaded != null
 
     /** Carga el modelo elegido si no lo está ya. Devuelve null si todo va bien o el motivo del fallo. */
@@ -62,5 +64,6 @@ object ChatML {
     fun build(msgs: List<M>): String = buildString {
         for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")
         append("<|im_start|>assistant\n")
+        if (Llm.noThink) append("<think>\n\n</think>\n\n")
     }
 }

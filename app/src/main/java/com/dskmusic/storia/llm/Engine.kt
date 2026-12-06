@@ -109,9 +109,9 @@ object Engine {
         if (summary.isNotBlank()) append("\n\nMemory of the earlier conversation: $summary")
     }
 
-    /** Quita las acciones entre *asteriscos* (también la que aún no se ha cerrado al ir escribiendo). Si solo había acciones, deja el texto sin asteriscos. */
+    /** Quita las acciones entre *asteriscos* (también la que aún no se ha cerrado al ir escribiendo) y los emojis. Si solo había acciones, deja el texto sin asteriscos. */
     fun noActions(t: String): String {
-        val s = t.replace(Regex("\\*[^*]*\\*"), "").replace(Regex("\\*[^*]*$"), "").replace(Regex("[ \t]{2,}"), " ").trim()
+        val s = t.replace(Regex("\\*[^*]*\\*"), "").replace(Regex("\\*[^*]*$"), "").replace(Regex("[\\p{So}\\p{Cs}\\u200d\\uFE0F]"), "").replace(Regex("[ \t]{2,}"), " ").trim()
         return s.ifEmpty { t.replace("*", "").trim() }
     }
 

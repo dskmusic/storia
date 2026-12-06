@@ -102,6 +102,7 @@ Java_com_dskmusic_storia_llm_Llm_nativeLoad(JNIEnv *env, jobject, jstring path, 
     cp.n_batch = 512;
     cp.n_ubatch = 512;
     cp.n_seq_max = 2;
+    cp.swa_full = true;   // Gemma 3 (atención por ventana): sin esto, al reutilizar el prefijo se pierden celdas fuera de la ventana y degrada
     cp.kv_unified = true;   // las dos secuencias comparten las N_CTX celdas
     cp.n_threads = nThreads;
     cp.n_threads_batch = nThreads;   // con 8 hilos el prompt iba +14 % en reposo, pero con el móvil cargado las esperas entre hilos lo empeoran

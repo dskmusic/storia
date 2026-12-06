@@ -30,8 +30,8 @@ Los modelos **no** están en el APK ni en el repositorio. El catálogo son datos
 
 | Uso | Modelo | Tamaño |
 |---|---|---|
-| Texto (por defecto, rápido) | Qwen3 4B Instruct 2507, Q4_0 | 2,4 GB |
-| Texto (calidad) | Qwen3 4B Instruct 2507, Q4_K_M | 2,5 GB |
+| Texto (por defecto, recomendado) | Qwen3 1.7B (abliterado), Q4_0 | 1,1 GB |
+| Texto (alternativas) | Gemma 3 1B, Falcon-H1 1.5B, Llama 3.2 1B, Qwen3 0.6B (Q4_0) | 0,4–0,9 GB |
 | Voz | Supertonic 3 (int8) | 145 MB |
 | Imágenes | SDXS 512 (fp16) | ~1,3 GB |
 | Caras | SCRFD + ArcFace + GFPGAN (+ inswapper, no comercial) | ~1,1 GB |

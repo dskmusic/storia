@@ -30,8 +30,8 @@ Models are **not** in the APK or in the repository. The catalog is data (`app/sr
 
 | Role | Model | Size |
 |---|---|---|
-| Text (default, fast) | Qwen3 4B Instruct 2507, Q4_0 | 2.4 GB |
-| Text (quality) | Qwen3 4B Instruct 2507, Q4_K_M | 2.5 GB |
+| Text (default, recommended) | Qwen3 1.7B (abliterated), Q4_0 | 1.1 GB |
+| Text (alternatives) | Gemma 3 1B, Falcon-H1 1.5B, Llama 3.2 1B, Qwen3 0.6B (Q4_0) | 0.4–0.9 GB |
 | Voice | Supertonic 3 (int8) | 145 MB |
 | Images | SDXS 512 (fp16) | ~1.3 GB |
 | Faces | SCRFD + ArcFace + GFPGAN (+ inswapper, non-commercial) | ~1.1 GB |

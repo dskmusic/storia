@@ -39,7 +39,11 @@ class ModelManager(private val ctx: Context, val defs: List<ModelDef>, private v
     private val jobs = HashMap<String, Job>()
     val states = mutableStateMapOf<String, ModelState>()
 
-    init { defs.forEach { refresh(it) } }
+    init {
+        // modelos retirados del catálogo (Qwen3 4B): se libera su espacio
+        listOf("qwen3-4b-q40", "qwen3-4b").forEach { id -> if (defs.none { it.id == id }) File(dir, id).deleteRecursively() }
+        defs.forEach { refresh(it) }
+    }
 
     fun def(id: String): ModelDef? = defs.firstOrNull { it.id == id }
     fun variants(group: String) = defs.filter { it.group == group }

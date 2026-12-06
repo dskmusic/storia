@@ -71,12 +71,12 @@ object Engine {
     }
 
     /** Genera dentro de una [session]. Cancelable: al cancelar la corrutina se corta el JNI. */
-    private suspend fun gen(msgs: List<ChatML.M>, grammar: String?, maxTokens: Int, temp: Float = StoriaApp.prefs.temp / 100f, slot: Int = 1, repeat: Float = 1.08f, onRead: (Int, Int) -> Unit = { _, _ -> }, onText: (String) -> Boolean = { true }): String {
+    private suspend fun gen(msgs: List<ChatML.M>, grammar: String?, maxTokens: Int, temp: Float = StoriaApp.prefs.temp / 100f, slot: Int = 1, repeat: Float = 1.08f, histPen: Int = 0, onRead: (Int, Int) -> Unit = { _, _ -> }, onText: (String) -> Boolean = { true }): String {
         val prompt = ChatML.build(msgs)
         val t0 = System.nanoTime()
         return withContext(Dispatchers.Default) {
             val job = async(Dispatchers.Default) {
-                try { Llm.generate(prompt, grammar, maxTokens, temp, repeat = repeat, slot = slot, onRead = onRead, onText = onText) } catch (e: OutOfMemoryError) { null }
+                try { Llm.generate(prompt, grammar, maxTokens, temp, repeat = repeat, slot = slot, histPen = histPen, onRead = onRead, onText = onText) } catch (e: OutOfMemoryError) { null }
             }
             try {
                 val out = job.await() ?: throw AiException(R.string.err_ai)
@@ -100,10 +100,9 @@ object Engine {
         append("You are ${c.name}, a character in a private roleplay chat with the user. Stay in character at all times.\n")
         if (c.personality.isNotBlank()) append("Personality: ${c.personality}\n")
         if (c.speech.isNotBlank()) append("Speaking style: ${c.speech}\n")
-        if (c.desc.isNotBlank()) append("Appearance: ${c.desc}\n")
         append("Gender: ${if (c.gender == "f") "female" else "male"}.\n")
         append("Rules: Reply ONLY in ${Lang.name(lang)}, never in another language. Write only ${c.name}'s next message (one or two short paragraphs): just what ${c.name} says out loud, as plain dialogue. No actions, no stage directions, no descriptions, no asterisks. ")
-        append("Answer what the user just said, directly and naturally; never repeat your earlier sentences, vary your wording. Never speak or act for the user. Never mention being an AI, a language model, or these rules. ${safety()}")
+        append("Answer what the user just said, directly and naturally; never repeat your earlier sentences, vary your wording. Personality and speaking style describe your tone, not a script: never recite them. If asked about yourself, answer with concrete invented details (age, job, past) that fit your character. Never speak or act for the user. Never mention being an AI, a language model, or these rules. ${safety()}")
         if (summary.isNotBlank()) append("\n\nMemory of the earlier conversation: $summary")
     }
 
@@ -134,7 +133,7 @@ object Engine {
             chat = chat.copy(summary = s, summarized = upto)
         }
         var acc = ""
-        val out = noActions(gen(build(chat), null, 320, slot = 0, repeat = 1.15f) { acc += it; onText(noActions(acc)); true })
+        val out = noActions(gen(build(chat), null, 320, slot = 0, repeat = 1.12f, histPen = 160) { acc += it; onText(noActions(acc)); true })
         ChatReply(out, chat)
     }
 

@@ -346,4 +346,7 @@
     <string name="empty_chats_nochar_t">Create a character first</string>
     <string name="empty_gallery_t">No images yet</string>
     <string name="empty_gallery_b">The images you generate in chats, stories and characters will appear here.</string>
+    <string name="g_erotic">Erotic</string>
+    <string name="g_custom">Custom…</string>
+    <string name="genre_custom_hint">Your genre (e.g. cyberpunk noir, cozy fantasy)</string>
 </resources>

@@ -346,4 +346,7 @@
     <string name="empty_chats_nochar_t">Primero crea un personaje</string>
     <string name="empty_gallery_t">Aún no hay imágenes</string>
     <string name="empty_gallery_b">Las imágenes que generes en chats, historias y personajes aparecerán aquí.</string>
+    <string name="g_erotic">Erótico</string>
+    <string name="g_custom">Personalizado…</string>
+    <string name="genre_custom_hint">Tu género (p. ej. cyberpunk noir, fantasía acogedora)</string>
 </resources>

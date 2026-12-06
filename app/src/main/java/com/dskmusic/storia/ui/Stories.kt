@@ -1,5 +1,8 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -61,9 +64,10 @@ import com.dskmusic.storia.tts.Speaker
 import com.dskmusic.storia.tts.Voice
 import kotlinx.coroutines.launch
 
-private val genres = listOf("fantasy", "sci-fi", "mystery", "horror", "romance", "adventure", "comedy", "post-apocalyptic")
-private val genreIcon = listOf(Icons.Default.AutoFixHigh, Icons.Default.RocketLaunch, Icons.Default.Search, Icons.Default.Bedtime, Icons.Default.Favorite, Icons.Default.Explore, Icons.Default.SentimentVerySatisfied, Icons.Default.Landscape)
-private val genreRes = listOf(R.string.g_fantasy, R.string.g_scifi, R.string.g_mystery, R.string.g_horror, R.string.g_romance, R.string.g_adventure, R.string.g_comedy, R.string.g_post)
+private val genres = listOf("fantasy", "sci-fi", "mystery", "horror", "romance", "erotic", "adventure", "comedy", "post-apocalyptic", "")  // "" = personalizado
+private val genreIcon = listOf(Icons.Default.AutoFixHigh, Icons.Default.RocketLaunch, Icons.Default.Search, Icons.Default.Bedtime, Icons.Default.Favorite, Icons.Default.Whatshot, Icons.Default.Explore, Icons.Default.SentimentVerySatisfied, Icons.Default.Landscape, Icons.Default.Tune)
+private val genreRes = listOf(R.string.g_fantasy, R.string.g_scifi, R.string.g_mystery, R.string.g_horror, R.string.g_romance, R.string.g_erotic, R.string.g_adventure, R.string.g_comedy, R.string.g_post, R.string.g_custom)
+private val CUSTOM = genres.lastIndex
 
 @Composable
 fun StoryNewScreen(nav: Nav) {
@@ -72,6 +76,8 @@ fun StoryNewScreen(nav: Nav) {
     val notice = rememberNotice()
     var idea by remember { mutableStateOf("") }
     var genre by remember { mutableStateOf(-1) }
+    var customGenre by remember { mutableStateOf("") }
+    val genreText = if (genre == CUSTOM) customGenre.trim() else genres.getOrNull(genre).orEmpty()
     var narrator by remember { mutableStateOf("f") }
     var needModel by remember { mutableStateOf(false) }
     val lang = Lang.code()
@@ -99,19 +105,21 @@ fun StoryNewScreen(nav: Nav) {
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Icon(genreIcon[i], null, Modifier.size(18.dp), tint = if (sel) pc else MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(stringResource(genreRes[i]), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(genreRes[i]), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                                    if (i == CUSTOM) Icon(Icons.Default.Edit, null, Modifier.size(16.dp), tint = if (sel) pc else MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             if (row.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
+                    if (genre == CUSTOM) OutlinedTextField(customGenre, { customGenre = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.genre_custom_hint)) })
                 }
                 SectionCard(R.string.story_idea, Icons.Default.AutoStories) {
                     OutlinedTextField(idea, { idea = it.take(600) }, Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(14.dp), placeholder = { Text(stringResource(R.string.story_idea_hint)) })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton({
                             if (!Engine.llmReady()) { needModel = true; return@OutlinedButton }
-                            Creator.idea(ctx, genres.getOrNull(genre).orEmpty(), lang)
+                            Creator.idea(ctx, genreText, lang)
                         }, enabled = !busy) { Icon(Icons.Default.Casino, null, Modifier.size(18.dp)); Text(stringResource(R.string.random_idea), Modifier.padding(start = 6.dp), maxLines = 1) }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -123,8 +131,8 @@ fun StoryNewScreen(nav: Nav) {
                 }
                 Button({
                     if (!Engine.llmReady()) { needModel = true; return@Button }
-                    if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(idea)) { notice.show(ctx.getString(R.string.err_minors), false); return@Button }
-                    Creator.story(ctx, idea, genres.getOrNull(genre).orEmpty(), lang, narrator)
+                    if (com.dskmusic.storia.ai.PromptFilter.involvesMinors(idea + " " + genreText)) { notice.show(ctx.getString(R.string.err_minors), false); return@Button }
+                    Creator.story(ctx, idea, genreText, lang, narrator)
                 }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp), enabled = idea.isNotBlank() && !busy) {
                     Text(stringResource(if (busy) R.string.creating_world else R.string.start_story), style = MaterialTheme.typography.titleMedium)
                 }

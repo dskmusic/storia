@@ -193,9 +193,11 @@ object StoryRunner {
         drafting[key] = true
         scope.launch {
             try {
-                // portada = título + primer episodio (sin la ficha del primer personaje); si aún no hay episodio, el escenario
-                val first = s.turns.firstOrNull()?.narration?.trim().orEmpty().ifBlank { s.setting }
-                val p = Engine.imagePrompt(ctx.applicationContext, "Book cover illustration for the story \"${s.title}\". Opening: ${first.take(380)}", "")
+                // portada sin pasar por la IA (tarda lo que tarda la imagen): descripción visual en inglés del primer episodio si el narrador la escribió; si no, título + primeras frases
+                val ep = s.turns.firstOrNull()
+                val p = ep?.imgPrompt?.trim().orEmpty().ifBlank {
+                    "${s.title}, " + (ep?.narration?.trim().orEmpty().ifBlank { s.setting }).split(Regex("(?<=[.!?…])\\s+")).take(2).joinToString(" ").take(220)
+                }
                 enqueue(ctx, storyId, key, ImageGen.compose("book cover illustration, $p"), newSeed(), "cover.jpg") { name ->
                     st.story(storyId)?.let { cur -> st.save(cur.copy(cover = name)) }
                 }

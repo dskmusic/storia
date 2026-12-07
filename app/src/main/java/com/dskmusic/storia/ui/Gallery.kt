@@ -42,12 +42,23 @@ private class GItem(val file: File, val key: String, val label: String, val owne
 
 private val galleryOrder = listOf(R.string.sort_recent, R.string.sort_oldest, R.string.sort_name, R.string.sort_owner)
 
+/** Generaciones de la galería que aún preparan el prompt (antes de entrar en la cola de dibujo): se muestran enseguida como "Un momento…". */
+private object GalleryGen {
+    val preparing = mutableStateListOf<String>()
+    private val jobs = HashMap<String, kotlinx.coroutines.Job>()
+    fun put(id: String, j: kotlinx.coroutines.Job) { jobs[id] = j }
+    fun cancel(id: String) { jobs.remove(id)?.cancel(); preparing.remove(id) }
+    fun done(id: String) { jobs.remove(id); preparing.remove(id) }
+}
+
 /** Genera una imagen desde la galería: el texto se convierte en un prompt en inglés (si no hay modelo de texto se usa tal cual) y la imagen se guarda en media/gallery. */
 private fun generateInGallery(ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, text: String, improve: Boolean, onSaved: () -> Unit) {
     val st = StoriaApp.store
     val stamp = System.currentTimeMillis()
     val gid = "gallery:$stamp"
-    scope.launch {
+    GalleryGen.preparing.add(gid)
+    GalleryGen.put(gid, scope.launch {
+      try {
         // con la mejora activa: el texto se pasa a un prompt en inglés (modelo de texto) y MagicPrompt le añade detalle de estilo; sin ella se usa tal cual
         var p = text
         if (improve) {
@@ -62,7 +73,8 @@ private fun generateInGallery(ctx: android.content.Context, scope: kotlinx.corou
             if (res.ok) { st.setLabel(st.imageKey(out), text.take(60)); onSaved() }
             else if (res.err != 0) Toast.makeText(ctx, ctx.getString(res.err), Toast.LENGTH_LONG).show()
         })
-    }
+      } finally { GalleryGen.done(gid) }
+    })
 }
 
 /** Imágenes que no se pueden borrar desde la galería: los retratos de personajes existentes y la portada y los retratos de las historias. */
@@ -115,7 +127,7 @@ fun GalleryScreen(nav: Nav) {
     var needGroup by remember { mutableStateOf<String?>(null) }
     var version by remember { mutableIntStateOf(0) }   // fuerza releer los ficheros tras borrar
     val q = SearchIndex.norm(query.trim())
-    val files = remember(store.chats.toList(), store.stories.toList(), store.characters.toList(), version) { store.allImages() }
+    val files = remember(store.chats.toList(), store.stories.toList(), store.characters.toList(), version, ImageGen.queued.toList(), GalleryGen.preparing.toList()) { store.allImages() }
     val labels = store.labels.toMap()
     val locked = store.chats.filter { it.lock.isNotEmpty() }.map { it.id } + store.stories.filter { it.lock.isNotEmpty() }.map { it.id }
     val all = remember(files, labels, locked) { files.filter { it.parentFile?.name !in locked }.map { describe(it) } }
@@ -134,7 +146,7 @@ fun GalleryScreen(nav: Nav) {
         title = { Text(stringResource(R.string.gal_gen_title)) },
         text = {
             Column {
-                OutlinedTextField(genText, { genText = it.take(500) }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.gal_gen_hint)) }, minLines = 3, maxLines = 6)
+                OutlinedTextField(genText, { genText = it.take(500) }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.gal_gen_hint)) }, minLines = 6, maxLines = 10)
                 Row(Modifier.fillMaxWidth().clickable { improve = !improve }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(improve, { improve = it })
                     Text(stringResource(R.string.gal_gen_improve), style = MaterialTheme.typography.bodyMedium)
@@ -149,15 +161,23 @@ fun GalleryScreen(nav: Nav) {
                 if (!ready(com.dskmusic.storia.ai.Catalog.GEN)) { genDlg = false; needGroup = com.dskmusic.storia.ai.Catalog.GEN }
                 else if (improve && !ready(com.dskmusic.storia.ai.Catalog.PROMPT)) { genDlg = false; needGroup = com.dskmusic.storia.ai.Catalog.PROMPT }
                 else { genDlg = false; genText = ""; generateInGallery(ctx, scope, txt, improve) { version++ } }
-            }, enabled = genText.isNotBlank()) { Text(stringResource(R.string.gal_gen_go)) }
+            }, Modifier.height(52.dp).widthIn(min = 120.dp), enabled = genText.isNotBlank()) { Text(stringResource(R.string.gal_gen_go), style = MaterialTheme.typography.titleMedium) }
         },
-        dismissButton = { TextButton({ genDlg = false }) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton({ genDlg = false }, Modifier.height(52.dp).widthIn(min = 120.dp)) { Text(stringResource(R.string.cancel), style = MaterialTheme.typography.titleMedium) } },
     )
     needGroup?.let { g -> NeedModelDialog(g, { needGroup = null }, { needGroup = null; nav.push(com.dskmusic.storia.Screen.Models) }) { needGroup = null } }
     Scaffold(topBar = { StoriaTopBar(nav) }, floatingActionButton = {
         FloatingActionButton({ genDlg = true }) { Icon(Icons.Default.Add, stringResource(R.string.gal_gen_title)) }
     }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GalleryGen.preparing.toList().forEach { gid ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.one_moment), style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.weight(1f))
+                    IconButton({ GalleryGen.cancel(gid) }) { Icon(Icons.Default.Stop, stringResource(R.string.stop)) }
+                }
+            }
             ImageGen.queued.filter { it.startsWith("gallery:") }.forEach { gid ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

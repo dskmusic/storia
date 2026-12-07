@@ -543,4 +543,5 @@
     <string name="gal_gen_improve">Mejorar prompt (IA)</string>
     <string name="gal_del_many_title">Borrar imágenes</string>
     <string name="gal_del_many_body">¿Borrar %1$d imágenes? No se puede deshacer.</string>
+    <string name="one_moment">Un momento…</string>
 </resources>

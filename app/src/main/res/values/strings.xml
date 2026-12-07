@@ -543,4 +543,5 @@
     <string name="gal_gen_improve">Improve prompt (AI)</string>
     <string name="gal_del_many_title">Delete images</string>
     <string name="gal_del_many_body">Delete %1$d images? This cannot be undone.</string>
+    <string name="one_moment">A moment…</string>
 </resources>

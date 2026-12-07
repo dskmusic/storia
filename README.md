@@ -25,15 +25,15 @@
 
 ## Privacy and AI content
 All inference happens **on the device**: your chats, stories, images and voices are never uploaded. The app uses the internet only to download AI models (on demand, SHA-256 verified, Wi-Fi only by default). No ads, analytics or telemetry.
-The default language model is **uncensored** (Qwen3 abliterated): it does not refuse requests, so you are responsible for what you create. Requests that involve minors in sexual contexts are blocked. See [NOTICE](NOTICE) for the licenses and use restrictions of every model.
+The default language model is **uncensored** (Llama 3.2 3B abliterated): it does not refuse requests, so you are responsible for what you create. Requests that involve minors in sexual contexts are blocked. See [NOTICE](NOTICE) for the licenses and use restrictions of every model.
 
 ## AI models
 Models are **not** in the APK or in the repository (one small exception: the 2.4 MB Real-ESRGAN upscaler ships in the app). The catalog is data (`app/src/main/assets/models.json`, pinned URLs + SHA-256); files come from their original source and from the repository's [`models-v1` release](https://github.com/dskmusic/storia/releases/tag/models-v1).
 
 | Role | Model | Size |
 |---|---|---|
-| Text (default, recommended) | Qwen3 1.7B (abliterated), Q4_0 | 1.1 GB |
-| Text (alternatives) | Gemma 3 1B, Falcon-H1 1.5B, Qwen3 0.6B, Qwen2.5 1.5B / LFM2 700M / Qwen3 0.6B uncensored, EuroLLM 1.7B, LFM2.5 1.2B, Granite 4.0 1B (Q4) | 0.2–1.0 GB |
+| Text (default, recommended) | Llama 3.2 3B (abliterated), Q4_0 | 1.9 GB |
+| Text (alternatives) | Qwen3 1.7B (abliterated, faster; good for stories), Gemma 3 1B, LFM2.5 1.2B (Q4) | 0.7–1.1 GB |
 | Voice | Supertonic 3 (int8) | 145 MB |
 | Images | SDXS 512 (fp16) | ~1.3 GB |
 | Faces | SCRFD + ArcFace + GFPGAN (+ inswapper, non-commercial) | ~1.1 GB |

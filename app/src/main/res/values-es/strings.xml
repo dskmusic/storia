@@ -401,7 +401,8 @@
     <string name="model_desc_qwen25_15b_abl">Sin censura. Buen español y rápido.</string>
     <string name="model_desc_eurollm_17b">Pensado para idiomas europeos; puede deslizarse al inglés.</string>
     <string name="model_desc_lfm2_700m_heretic">Sin censura y el más rápido; español mejorable.</string>
-    <string name="model_desc_lfm25_12b">Muy rápido y con buen español; textos cortos.</string>
+    <string name="model_desc_lfm25_12b">Muy rápido, pero su español es solo regular; textos cortos.</string>
+    <string name="model_desc_llama32_3b_abl">Sin censura. El que mejor escribe y mejor mantiene el personaje en español de todos, pero más lento (unos 9 tok/s en un gama alta). Recomendado para el chat.</string>
     <string name="model_desc_granite4_1b">De IBM: fiable y ritmo medio; español mejorable.</string>
     <string name="model_desc_qwen3_06b_abl">Sin censura y ligero; textos muy cortos.</string>
     <string name="gen_portrait">Generar retrato</string>

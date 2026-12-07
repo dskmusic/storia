@@ -136,7 +136,7 @@ object Engine {
             chat = chat.copy(summary = s, summarized = upto)
         }
         var acc = ""
-        val out = noActions(gen(build(chat), null, 320, slot = 0, repeat = 1.12f, histPen = 160) { acc += it; onText(noActions(acc)); true })
+        val out = noActions(gen(build(chat), null, 200, slot = 0, repeat = 1.12f, histPen = 160) { acc += it; onText(noActions(acc)); true })
         ChatReply(out, chat)
     }
 
@@ -208,7 +208,7 @@ object Engine {
         val raw = gen(
             listOf(
                 sys("You design characters for roleplay chats. Output a JSON character sheet. Text fields in ${Lang.name(lang)} EXCEPT \"appearance\", which must be in English (visual description, 10-25 words: age, hair, clothes, build; no names); also give \"look\": the same description in ${Lang.name(lang)}. " +
-                    "Make the character vivid and specific: a distinctive personality with a contradiction or quirk, an unusual way of speaking, no clichés. ${Registry.nameHint(ctx)} Never a surname. gender is \"f\" or \"m\" and MUST match the person in \"appearance\". " +
+                    "Make the character vivid and specific: a distinctive personality with a contradiction or quirk, an unusual way of speaking, no clichés. Never a surname. gender is \"f\" or \"m\" and MUST match the person in \"appearance\". " +
                     "Fields: \"personality\" = 3 or 4 short traits separated by commas (not a sentence). \"speech\" = HOW the character talks (rhythm, vocabulary, habits), as a short description; never a sentence spoken by the character and never an introduction. " +
                     "\"greeting\" = the first thing the character says to the user: one or two natural sentences in the first person, matching the personality, with no actions, no asterisks and no stage directions. ${safety()}\n" +
                     "Example 1: {\"name\": \"<first name>\", \"gender\": \"f\", \"personality\": \"Ingeniosa, irónica, leal, un poco impaciente\", \"speech\": \"Frases cortas y humor seco, sin rodeos\", \"appearance\": \"woman in her 30s, messy auburn hair, leather jacket, freckles\", \"look\": \"mujer de unos 30 años, pelo caoba despeinado, chaqueta de cuero, pecas\", \"greeting\": \"Vaya, por fin llegas. Llevo un buen rato esperándote.\"}\n" +
@@ -224,7 +224,10 @@ object Engine {
         val gender = if (fem && !mal) "f" else if (mal && !fem) "m" else if (o.str("gender") == "m") "m" else "f"
         // el estilo de hablar no puede ser una presentación del personaje ("Soy un robot…")
         val speech = o.str("speech").trim().let { if (Regex("^(soy|yo soy|i am|i'm)\\b", RegexOption.IGNORE_CASE).containsMatchIn(it)) "" else it }
-        CharDraft(o.str("name").trim().substringBefore(' ').also { Registry.addNames(ctx, listOf(it)) }, gender, o.str("personality"), speech, look, o.str("look").ifBlank { look }, noActions(o.str("greeting")))
+        // el nombre lo elige el código (el modelo pequeño repite los mismos); si el saludo decía el nombre que escribió el modelo, se cambia
+        val own = o.str("name").trim().substringBefore(' ')
+        val name = NamePool.pick(gender, Registry.names(ctx)).also { Registry.addNames(ctx, listOf(it)) }
+        CharDraft(name, gender, o.str("personality"), speech, look, o.str("look").ifBlank { look }, NamePool.swap(noActions(o.str("greeting")), own, name))
     }
 
     // ---------- historias ----------
@@ -278,7 +281,7 @@ object Engine {
         val raw = gen(
             listOf(
                 sys("You design interactive stories. Create the world sheet as JSON. Rules: all text in ${Lang.name(lang)} EXCEPT each character's \"appearance\", which must be in English (visual description of 10-25 words: age, hair, clothes, build; no names); also give \"look\": the same description in ${Lang.name(lang)}. " +
-                    "Make the world vivid and specific (sensory setting, a goal with stakes, clear rules) with an original title; no clichés. ${Registry.nameHint(ctx)} Characters need a real first name ONLY, never roles, never surnames. The FIRST character is the protagonist (the player). " +
+                    "Make the world vivid and specific (sensory setting, a goal with stakes, clear rules) with an original title; no clichés. Characters need a real first name ONLY, never roles, never surnames. The FIRST character is the protagonist (the player). " +
                     "Create ${when (opts.complexity) { 0 -> "2"; 2 -> "4 or 5"; else -> "3" }} characters. gender is \"f\" or \"m\" (the closest match for voice). ${optsRules(opts)}${safety()}\n" +
                     "Example output: {\"title\": \"El Último Tren\", \"tone\": \"nostálgico y tenso\", \"setting\": \"Una estación nevada...\", \"goal\": \"Descubrir quién envió la carta\", \"rules\": \"Sin magia; todo tiene explicación\", \"characters\": [{\"name\": \"<first name>\", \"gender\": \"f\", \"appearance\": \"woman in her 30s, short black hair, long grey coat, tired green eyes\", \"look\": \"mujer de unos 30 años, pelo corto y negro, abrigo largo gris, ojos verdes cansados\"}]}"),
                 usr("Idea: $idea" + (if (genre.isNotBlank()) "\nGenre: $genre" else "") +
@@ -294,21 +297,27 @@ object Engine {
             SChar(it.str("name").trim().substringBefore(' '), if (it.str("gender") == "m") "m" else "f", it.str("appearance"), (System.nanoTime() xor it.str("name").hashCode().toLong()) and 0xFFFFFFFFL, look = it.str("look"))
         }.toMutableList()
         if (chars.isEmpty()) throw AiException(R.string.err_ai)
-        // nombres y género pedidos por el usuario: mandan sobre lo que haya escrito el modelo
-        if (opts.pname.isNotBlank()) chars[0] = chars[0].copy(name = opts.pname.trim())
+        // género pedido por el usuario: manda sobre lo que haya escrito el modelo
         if (opts.pgender == "f" || opts.pgender == "m") chars[0] = chars[0].copy(gender = opts.pgender)
+        // los nombres los elige el código (el modelo pequeño repite los mismos); los pedidos por el usuario mandan. Cada cambio se aplica también al texto del mundo.
+        val swaps = mutableListOf<Pair<String, String>>()
+        fun rename(i: Int, new: String) { val old = chars[i].name; if (old != new) { swaps.add(old to new); chars[i] = chars[i].copy(name = new) } }
+        val taken = Registry.names(ctx).toMutableList()
+        for (i in chars.indices) { val n = NamePool.pick(chars[i].gender, taken + opts.pname + opts.others); taken.add(n); rename(i, n) }
+        if (opts.pname.isNotBlank()) rename(0, opts.pname.trim())
         opts.others.forEachIndexed { i, n ->
             if (chars.none { it.name.equals(n, true) }) {
-                if (i + 1 < chars.size) chars[i + 1] = chars[i + 1].copy(name = n)
+                if (i + 1 < chars.size) rename(i + 1, n)
                 else chars.add(SChar(n, "f", "", (System.nanoTime() xor n.hashCode().toLong()) and 0xFFFFFFFFL))
             }
         }
+        fun fix(t: String) = swaps.fold(t) { a, (old, new) -> NamePool.swap(a, old, new) }
         // el aspecto del protagonista debe decir su género (lo lee el generador de imágenes)
         val gw = when (opts.pgender) { "f" -> "woman"; "m" -> "man"; "nb", "fl" -> "androgynous person"; else -> "" }
         if (gw.isNotEmpty() && !Regex("woman|man|girl|boy|female|male|person|lady|guy", RegexOption.IGNORE_CASE).containsMatchIn(chars[0].desc)) chars[0] = chars[0].copy(desc = "$gw, ${chars[0].desc}")
-        val title = o.str("title")
+        val title = fix(o.str("title"))
         Registry.addTitle(ctx, title); Registry.addNames(ctx, chars.map { it.name })
-        Story(title = title, idea = idea, genre = genre, tone = o.str("tone"), setting = o.str("setting"), goal = o.str("goal"), rules = o.str("rules"), lang = lang, chars = chars, opts = opts)
+        Story(title = title, idea = idea, genre = genre, tone = fix(o.str("tone")), setting = fix(o.str("setting")), goal = fix(o.str("goal")), rules = fix(o.str("rules")), lang = lang, chars = chars, opts = opts)
     }
 
     private fun storySystem(s: Story, summary: String) = buildString {

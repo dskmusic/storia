@@ -40,8 +40,8 @@ class ModelManager(private val ctx: Context, val defs: List<ModelDef>, private v
     val states = mutableStateMapOf<String, ModelState>()
 
     init {
-        // modelos retirados del catálogo (Qwen3 4B): se libera su espacio
-        listOf("qwen3-4b-q40", "qwen3-4b", "llama32-1b-q40", "qwen3-17b-heretic", "qwen3-17b-josie", "falcon3-1b-abl", "falcon-h1-05b", "gemma3-1b-abl", "llama32-1b-josie", "granite4-h1b", "dolphin3-1b", "lfm25-350m-abl", "smollm2-17b-abl", "gemma3-270m", "qwen25-05b-abl", "smollm2-360m", "granite4-350m", "lfm25-350m").forEach { id -> if (defs.none { it.id == id }) File(dir, id).deleteRecursively() }
+        // limpieza: toda carpeta de modelo que ya no está en el catálogo (retirado o probado y descartado) se borra para liberar espacio
+        dir.listFiles { f -> f.isDirectory && defs.none { it.id == f.name } }?.forEach { it.deleteRecursively() }
         defs.forEach { refresh(it) }
     }
 

@@ -46,6 +46,13 @@ object Resident {
         return true
     }
 
+    /** Libera imagen, cara y voz pero NO el modelo de texto: abrir un chat no debe obligar a recargar 1,8 GB y releer todo el prompt. */
+    fun tryReleaseKeepText(): Boolean {
+        if (!lock.tryLock()) return false
+        try { Diffusion.release(); FaceSwap.release(); Voice.release(); if (!Ort.busy && !Ort.pinned) Ort.releaseAll() } finally { lock.unlock() }
+        return true
+    }
+
     fun releaseAll() {
         Llm.free(); Diffusion.release(); FaceSwap.release(); Voice.release()
         if (!Ort.busy && !Ort.pinned) Ort.releaseAll()

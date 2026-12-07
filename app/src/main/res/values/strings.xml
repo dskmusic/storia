@@ -401,7 +401,8 @@
     <string name="model_desc_qwen25_15b_abl">Uncensored. Good Spanish and quick.</string>
     <string name="model_desc_eurollm_17b">Built for European languages; it may slip into English.</string>
     <string name="model_desc_lfm2_700m_heretic">Uncensored and the fastest; Spanish can improve.</string>
-    <string name="model_desc_lfm25_12b">Very fast with good Spanish; short texts.</string>
+    <string name="model_desc_lfm25_12b">Very fast, but its Spanish is only fair; short texts.</string>
+    <string name="model_desc_llama32_3b_abl">Uncensored. The best writing and character chat in Spanish of all the models, but slower (about 9 tok/s on a flagship). Recommended for chat.</string>
     <string name="model_desc_granite4_1b">From IBM: dependable, medium speed; Spanish can improve.</string>
     <string name="model_desc_qwen3_06b_abl">Uncensored and light; very short texts.</string>
     <string name="gen_portrait">Generate portrait</string>

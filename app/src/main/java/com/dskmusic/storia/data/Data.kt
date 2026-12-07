@@ -178,6 +178,19 @@ class Store(private val ctx: Context) {
     }
     fun deleteImage(f: File) { f.delete(); if (labels.containsKey(imageKey(f))) setLabel(imageKey(f), "") }
 
+    /** Quita la imagen de un mensaje del chat: borra el fichero (y con él desaparece de la galería) y deja el mensaje sin imagen. */
+    fun dropChatImage(chatId: String, msgId: String) {
+        val c = chat(chatId) ?: return
+        c.msgs.firstOrNull { it.id == msgId }?.img?.takeIf { it.isNotEmpty() }?.let { deleteImage(media(chatId, it)) }
+        save(c.copy(msgs = c.msgs.map { if (it.id == msgId) it.copy(img = "", imgMs = 0) else it }), keepDate = true)
+    }
+    /** Igual para el turno [i] de una historia. */
+    fun dropTurnImage(storyId: String, i: Int) {
+        val s = story(storyId) ?: return
+        s.turns.getOrNull(i)?.img?.takeIf { it.isNotEmpty() }?.let { deleteImage(media(storyId, it)) }
+        save(s.copy(turns = s.turns.mapIndexed { j, t -> if (j == i) t.copy(img = "", imgMs = 0) else t }), keepDate = true)
+    }
+
     fun media(owner: String, name: String): File = File(File(ctx.filesDir, "media/$owner").apply { mkdirs() }, name)
     fun mediaDir(owner: String) = File(ctx.filesDir, "media/$owner")
 

@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -212,7 +211,6 @@ fun PlayScreen(id: String, nav: Nav) {
     var showChars by remember { mutableStateOf(false) }
     var charDetail by remember { mutableStateOf<Int?>(null) }
     var showMaterial by remember { mutableStateOf(false) }
-    var showDiary by remember { mutableStateOf(false) }
     var exportDlg by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf<java.io.File?>(null) }
     var viewerRegen by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -236,7 +234,6 @@ fun PlayScreen(id: String, nav: Nav) {
                 StoriaTopBar(nav) {
                     IconButton({ exportDlg = true }, enabled = story.turns.isNotEmpty() && !busy) { Icon(Icons.Default.IosShare, stringResource(R.string.export_title)) }
                     IconButton({ showChars = true }) { Icon(Icons.Default.Groups, stringResource(R.string.characters)) }
-                    IconButton({ showDiary = true }, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.diary_title)) }
                     IconButton({ showMaterial = true }) { Icon(Icons.Default.Description, stringResource(R.string.mat_title)) }
                     IconButton({ StoryRunner.undo(id) }, enabled = !busy && story.turns.size > 1) { Icon(Icons.Default.Undo, stringResource(R.string.undo)) }
                 }
@@ -322,7 +319,6 @@ fun PlayScreen(id: String, nav: Nav) {
         }
         NoticeHost(notice)
     }
-    if (showDiary) DiaryDialog(story) { showDiary = false }
     if (showMaterial) StoryMaterialDialog(story) { showMaterial = false }
     if (showChars) AlertDialog(
         onDismissRequest = { showChars = false },

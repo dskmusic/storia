@@ -19,6 +19,7 @@ CLIP tokenizer vocabulary (vocab.json, merges.txt; OpenAI CLIP, MIT) and GPT-2 v
 
 AI models (NOT included in the app or in the repository; downloaded on demand by the user's device):
 - Qwen3-4B-Instruct-2507 (Qwen Team, Alibaba Cloud) - Apache-2.0. The default model is the "abliterated" (uncensored) variant by huihui-ai, in GGUF format (quantization by mradermacher), re-quantized to Q4_0 by the author of Storia with llama.cpp (a derived file, not byte-identical).
+- Llama 3.2 3B Instruct (Meta Platforms, Inc.) - Llama 3.2 Community License. Built with Llama. The optional model is the "abliterated" (uncensored) variant by huihui-ai, in GGUF Q4_0 (quantization by QuantFactory), byte-identical to the mirrored file. Use is subject to the Llama 3.2 Acceptable Use Policy (https://www.llama.com/llama3_2/use-policy/).
 - Supertonic 3 (Supertone Inc.) text-to-speech, 31 languages, 10 voices - model under OpenRAIL-M, code under MIT. int8 ONNX files unmodified.
 - SDXS-512-DreamShaper (IDKiro/sdxs-512-dreamshaper; ONNX exports by kishanhk and blinkfy) - CreativeML OpenRAIL++ (text encoder derived from CLIP / Stable Diffusion 1.5: CreativeML OpenRAIL-M).
 - Stable Diffusion VAE encoder and full VAE decoder (ONNX, TheyCallMeHex/LCM-Dreamshaper-V7-ONNX) - CreativeML OpenRAIL-M / MIT.

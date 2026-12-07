@@ -60,8 +60,8 @@ object Catalog {
     const val PROMPT = "prompt"
     val groups = listOf(LLM, TTS, GEN, FACES, PROMPT)
 
-    /** Modelo por defecto de cada función (el más ligero). */
-    private val defaults = mapOf(LLM to "qwen3-17b-q40", TTS to "supertonic3", GEN to "sdxs-fp16", FACES to "faceswap", PROMPT to "magicprompt")
+    /** Modelo por defecto de cada función (LLM: Llama 3.2 3B, el que mejor escribe en español en las pruebas). */
+    private val defaults = mapOf(LLM to "llama32-3b-abl", TTS to "supertonic3", GEN to "sdxs-fp16", FACES to "faceswap", PROMPT to "magicprompt")
 
     fun load(ctx: Context): List<ModelDef> =
         Json { ignoreUnknownKeys = true }

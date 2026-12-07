@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.IosShare
@@ -57,7 +58,7 @@ fun ChatScreen(id: String, nav: Nav) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         return
     }
-    LaunchedEffect(id) { if (com.dskmusic.storia.llm.Resident.visited.add(id)) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.dskmusic.storia.llm.Resident.tryReleaseAll() } }
+    LaunchedEffect(id) { if (com.dskmusic.storia.llm.Resident.visited.add(id)) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.dskmusic.storia.llm.Resident.tryReleaseKeepText() } }
     val c = store.character(chat.charId)
     val notice = rememberNotice()
     val clip = LocalClipboardManager.current
@@ -65,6 +66,7 @@ fun ChatScreen(id: String, nav: Nav) {
     var needGroup by remember { mutableStateOf<String?>(null) }
     var viewer by remember { mutableStateOf<java.io.File?>(null) }
     var exportDlg by remember { mutableStateOf(false) }
+    var delImg by remember { mutableStateOf<String?>(null) }
     val live = ChatRunner.live[id]
     val busy = live != null
     val list = rememberLazyListState()
@@ -117,6 +119,7 @@ fun ChatScreen(id: String, nav: Nav) {
                         onDraw = { if (!ChatRunner.illustrate(ctx, id, m.id)) needGroup = Catalog.GEN },
                         onCopy = { clip.setText(AnnotatedString(m.text)); notice.show(ctx.getString(R.string.copied)) },
                         onRegen = { ChatRunner.regenerate(ctx, id) },
+                        onDelImg = { delImg = m.id },
                         ms = m.ms, imgMs = m.imgMs,
                     )
                 }
@@ -127,13 +130,14 @@ fun ChatScreen(id: String, nav: Nav) {
     }
     viewer?.let { ImageViewer(it) { viewer = null } }
     if (exportDlg) ExportDialog(id, false) { exportDlg = false }
+    delImg?.let { mid -> ConfirmDialog(R.string.delete_image_title, stringResource(R.string.delete_image_body), R.string.delete, { delImg = null }) { store.dropChatImage(id, mid); delImg = null } }
     needGroup?.let { g -> NeedModelDialog(g, { needGroup = null }, { needGroup = null; nav.push(Screen.Models) }) { needGroup = null } }
 }
 
 @Composable
 private fun Bubble(
     m: Msg, name: String, isLast: Boolean, busy: Boolean, speaking: Boolean, preparing: Boolean, drawing: Boolean, imgFile: java.io.File?,
-    onListen: () -> Unit, onOpen: () -> Unit, onCancelDraw: () -> Unit, onDraw: () -> Unit, onCopy: () -> Unit, onRegen: () -> Unit, ms: Long = 0L, imgMs: Long = 0L, timerKey: String = "",
+    onListen: () -> Unit, onOpen: () -> Unit, onCancelDraw: () -> Unit, onDraw: () -> Unit, onCopy: () -> Unit, onRegen: () -> Unit, onDelImg: () -> Unit = {}, ms: Long = 0L, imgMs: Long = 0L, timerKey: String = "",
 ) {
     val user = m.role == "user"
     val cs = MaterialTheme.colorScheme
@@ -158,6 +162,7 @@ private fun Bubble(
             }
             IconButton(onDraw, Modifier.size(36.dp), enabled = !drawing) { Icon(Icons.Default.Brush, stringResource(R.string.illustrate), Modifier.size(20.dp)) }
             IconButton(onCopy, Modifier.size(36.dp)) { Icon(Icons.Default.ContentCopy, stringResource(R.string.copy), Modifier.size(20.dp)) }
+            if (imgFile != null && imgFile.exists() && !drawing) IconButton(onDelImg, Modifier.size(36.dp)) { Icon(Icons.Default.Close, stringResource(R.string.delete_image_title), Modifier.size(20.dp)) }
             if (isLast) IconButton(onRegen, Modifier.size(36.dp)) { Icon(Icons.Default.Refresh, stringResource(R.string.regenerate), Modifier.size(20.dp)) }
             GenTime(ms, Modifier.align(Alignment.CenterVertically).padding(start = 6.dp))
         }

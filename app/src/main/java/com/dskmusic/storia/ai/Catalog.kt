@@ -39,6 +39,10 @@ data class ModelDef(
     val speed: Int = 2,
     val hybrid: Boolean = false,
     val params: String = "",
+    /** Modelo con filtros de seguridad (no abliterado): solo se ofrece si el usuario lo activa en Ajustes. */
+    val filtered: Boolean = false,
+    /** Muestreo para modelos muy pequeños (1B): min_p 0,05, sin penalización de repetición. Con el de siempre (penalización 1,12) se descentran. */
+    val lite: Boolean = false,
 ) {
     val totalSize: Long get() = files.sumOf { it.size }
 }

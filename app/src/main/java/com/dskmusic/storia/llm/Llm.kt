@@ -28,10 +28,13 @@ object Llm {
     private external fun nativeStats(): DoubleArray
     private external fun nativeResetCache()
     private external fun nativeCount(text: ByteArray): Int
-    private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, histPen: Int, cb: Sink, prog: ProgSink): ByteArray?
+    private external fun nativeTemplate(roles: Array<ByteArray>, texts: Array<ByteArray>): ByteArray?
+    private external fun nativeGenerate(prompt: ByteArray, grammar: ByteArray?, maxTokens: Int, temp: Float, topP: Float, repeat: Float, seed: Int, slot: Int, histPen: Int, minP: Float, topK: Int, cb: Sink, prog: ProgSink): ByteArray?
 
     @Volatile private var loaded: String? = null
     @Volatile private var loadedMode = 0
+    /** El modelo cargado usa el muestreo de modelos pequeños (ver [ModelDef.lite]). */
+    @Volatile private var lite = false
     /** Qwen3 1.7B es híbrido (piensa por defecto): se le cierra un bloque de razonamiento vacío para que escriba directo. El 4B Instruct-2507 no lo necesita. */
     val noThink get() = loaded?.let { it.startsWith("qwen3-17b") || it.startsWith("qwen3-06b") } == true
     /** Familia de plantilla del modelo cargado: "gemma", "llama" o "chatml". */
@@ -51,12 +54,15 @@ object Llm {
         val err = nativeLoad(mm.path(def, 0), N_CTX, threads(mode).first, threads(mode).second, ctx.applicationInfo.nativeLibraryDir)
         android.util.Log.i("Storia", "llm load ${def.id}: '$err' in ${(System.nanoTime() - t0) / 1_000_000} ms")
         if (err.isNotEmpty()) { loaded = null; return err }
-        loaded = def.id; loadedMode = mode; family = def.template
+        loaded = def.id; loadedMode = mode; family = def.template; lite = def.lite
         return null
     }
 
     fun free() { if (loaded != null) { nativeFree(); loaded = null } }
     fun cancel() = nativeCancel()
+    /** Prompt con la plantilla que lleva el propio modelo (familia "auto"); null si no la tiene o no la reconoce. */
+    fun modelTemplate(roles: List<String>, texts: List<String>): String? =
+        if (loaded == null) null else runCatching { nativeTemplate(roles.map { it.toByteArray() }.toTypedArray(), texts.map { it.toByteArray() }.toTypedArray())?.let { String(it, Charsets.UTF_8) } }.getOrNull()
     /** Devuelve a los hilos del proceso el acceso a todos los núcleos (si el sistema los había confinado). */
     fun unpin(): Int = if (loaded != null) nativeUnpin() else 0
     fun resetCache() = nativeResetCache()
@@ -71,7 +77,9 @@ object Llm {
         val started = System.currentTimeMillis()
         Telemetry.begin(loaded.orEmpty())
         try {
-            val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, topP, repeat, seed, slot, histPen, { b ->
+            // modelos pequeños: sin penalización de repetición ni del historial y con min_p (medido con Llama 3.2 1B: con 1,12 contesta fuera de tema)
+            val out = nativeGenerate(prompt.toByteArray(), grammar?.toByteArray(), maxTokens, temp, if (lite) 0.95f else topP, if (lite) 1.0f else repeat, seed, slot, if (lite) 0 else histPen,
+                if (lite) 0.05f else 0f, if (lite) 40 else 50, { b ->
                 val now = System.nanoTime()
                 if (t0 == 0L) t0 = now else if (++n >= 3 && now > t0) tps = n * 1e9f / (now - t0)
                 val piece = String(b, Charsets.UTF_8)
@@ -95,6 +103,7 @@ object ChatML {
     class M(val role: String, val text: String)
 
     fun build(msgs: List<M>): String = when (Llm.family) {
+        "auto" -> Llm.modelTemplate(msgs.map { it.role }, msgs.map { it.text }) ?: chatml(msgs)
         "gemma" -> buildString {
             // Gemma no tiene rol "system": se antepone al primer mensaje del usuario
             append("<bos>")
@@ -127,10 +136,12 @@ object ChatML {
             for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")
             append("<|im_start|>assistant\n")
         }
-        else -> buildString {
-            for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")
-            append("<|im_start|>assistant\n")
-            if (Llm.noThink) append("<think>\n\n</think>\n\n")
-        }
+        else -> chatml(msgs)
+    }
+
+    private fun chatml(msgs: List<M>) = buildString {
+        for (m in msgs) append("<|im_start|>").append(m.role).append('\n').append(m.text).append("<|im_end|>\n")
+        append("<|im_start|>assistant\n")
+        if (Llm.noThink) append("<think>\n\n</think>\n\n")
     }
 }

@@ -70,6 +70,8 @@ data class Chat(
     val lock: String = "",
 val fav: Boolean = false,
 val folder: String = "",
+/** Conversación del Asistente (el modelo sin personaje): no sale en la lista de chats de personajes. */
+val assistant: Boolean = false,
 )
 
 /** Personaje de una historia (de la ficha del mundo). [seed] y [desc] fijan su aspecto en las imágenes. */

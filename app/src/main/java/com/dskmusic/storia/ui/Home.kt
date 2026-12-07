@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -109,7 +110,7 @@ fun HomeScreen(nav: Nav) {
                 }
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     HomeCard(Icons.Default.ChatBubble, R.string.home_chat, R.string.home_chat_hint, Color(0xFF4FC3F7), Color(0xFFB388FF), Modifier.weight(1f).fillMaxHeight()) { nav.push(Screen.Chats) }
-                    HomeCard(Icons.Default.CloudDownload, R.string.home_models, R.string.home_models_hint, Color(0xFFB0BEC5), Color(0xFF7986CB), Modifier.weight(1f).fillMaxHeight()) { nav.push(Screen.Models) }
+                    HomeCard(Icons.Default.SmartToy, R.string.home_assistant, R.string.home_assistant_hint, Color(0xFFB0BEC5), Color(0xFF7986CB), Modifier.weight(1f).fillMaxHeight()) { nav.push(Screen.Assistants) }
                 }
             }
         }

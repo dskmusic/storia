@@ -2,6 +2,7 @@ package com.dskmusic.storia.models
 
 import android.content.Context
 import android.net.ConnectivityManager
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import com.dskmusic.storia.ai.ModelDef
 import com.dskmusic.storia.settings.Prefs
@@ -33,25 +34,33 @@ data class ModelState(val status: Status = Status.NONE, val progress: Float = 0f
  * Descarga y almacenamiento de modelos en filesDir/models/<id>/.
  * Descarga a fichero .part (con reanudación por Range), verifica SHA-256 y renombra de forma atómica.
  */
-class ModelManager(private val ctx: Context, val defs: List<ModelDef>, private val prefs: Prefs) {
+class ModelManager(private val ctx: Context, private val builtin: List<ModelDef>, private val prefs: Prefs) {
+    /** Modelos que el usuario añadió desde el buscador (Hugging Face); se guardan en user_models.json. */
+    val userDefs = mutableStateListOf<ModelDef>()
+    private val userFile = File(ctx.filesDir, "user_models.json")
+    val defs: List<ModelDef> get() = builtin + userDefs
     private val dir = File(ctx.filesDir, "models")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobs = HashMap<String, Job>()
     val states = mutableStateMapOf<String, ModelState>()
 
     init {
+        // los modelos del usuario se cargan ANTES de la limpieza: si no, se borrarían al abrir la app
+        runCatching { userDefs.addAll(kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString<List<ModelDef>>(userFile.readText())) }
         // limpieza: toda carpeta de modelo que ya no está en el catálogo (retirado o probado y descartado) se borra para liberar espacio
         dir.listFiles { f -> f.isDirectory && defs.none { it.id == f.name } }?.forEach { it.deleteRecursively() }
         defs.forEach { refresh(it) }
     }
 
     fun def(id: String): ModelDef? = defs.firstOrNull { it.id == id }
-    fun variants(group: String) = defs.filter { it.group == group }
+    /** Los modelos con filtros solo se ofrecen si el usuario lo activó en Ajustes. */
+    private fun visible(d: ModelDef) = !d.filtered || prefs.showFiltered
+    fun variants(group: String) = defs.filter { it.group == group && visible(it) }
 
     /** Modelo elegido (o el de por defecto) para una función. */
     fun selected(group: String): ModelDef? {
         val id = prefs.model(group)
-        return def(id)?.takeIf { it.group == group } ?: def(Catalog.defaultId(group)) ?: variants(group).firstOrNull()
+        return def(id)?.takeIf { it.group == group && visible(it) } ?: def(Catalog.defaultId(group)) ?: variants(group).firstOrNull()
     }
 
     fun file(def: ModelDef, index: Int = 0) = File(dir, "${def.id}/${def.files[index].name}")
@@ -129,8 +138,18 @@ class ModelManager(private val ctx: Context, val defs: List<ModelDef>, private v
         val def = def(id) ?: return
         jobs[id]?.cancel()
         File(dir, id).deleteRecursively()
+        if (isUser(id)) { userDefs.removeAll { it.id == id }; saveUser(); states.remove(id) } else refresh(def)
+    }
+
+    fun isUser(id: String) = userDefs.any { it.id == id }
+
+    /** Añade un modelo elegido en el buscador (si ya estaba, no se duplica). */
+    fun addUser(def: ModelDef) {
+        if (userDefs.none { it.id == def.id }) { userDefs.add(def); saveUser() }
         refresh(def)
     }
+
+    private fun saveUser() { runCatching { userFile.writeText(kotlinx.serialization.json.Json.encodeToString(kotlinx.serialization.builtins.ListSerializer(ModelDef.serializer()), userDefs.toList())) } }
 
     private class SpaceException : IOException()
     private class CorruptException : IOException()

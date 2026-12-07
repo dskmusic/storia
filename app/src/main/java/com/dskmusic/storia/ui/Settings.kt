@@ -93,6 +93,7 @@ fun SettingsScreen(nav: Nav) {
             Section(R.string.content_section)
             SwitchRow(R.string.adult_mode, R.string.adult_mode_hint, !p.contentFilter) { on -> if (on) adultDlg = true else { p.contentFilter = true; PromptFilter.enabled = true } }
             Text(stringResource(R.string.minors_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SwitchRow(R.string.show_filtered, R.string.show_filtered_hint, p.showFiltered) { p.showFiltered = it }
             HorizontalDivider()
             Section(R.string.set_app)
             SwitchRow(R.string.hint_scroll, R.string.hint_scroll_hint, p.hintScroll) { p.hintScroll = it }

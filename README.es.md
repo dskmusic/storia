@@ -14,6 +14,7 @@
 
 ## Funciones
 - **Chat** con personajes que creas tú (o inventa la IA): respuestas en streaming, memoria con resúmenes automáticos, voz propia y "ilustrar este mensaje" para dibujar la escena. Busca, ordena, renombra y exporta cada chat.
+- **Asistente**: el modelo tal cual, sin prompt de sistema ni personajes, para cualquier otra tarea. Conversaciones guardadas con búsqueda, orden, favoritos, carpetas, bloqueo con contraseña y exportación; escribe lo que quieras y conviértelo en **imagen** o **audio** con dos botones sobre la caja de texto (también en cada burbuja).
 - **Historias interactivas**: la IA narra, ofrece opciones y también puedes escribir tu propia acción. Turnos estructurados (JSON con gramática), mundo y personajes a partir de una idea (premisa aleatoria, género personalizado), opciones del protagonista (género, nombre), duración, complejidad, dificultad y persona narrativa, deshacer, resumen automático para que no olvide nada, ilustración opcional de cada turno, portada y retratos. Toca un personaje de la historia para ver su ficha y **chatear con él**. Estado en tiempo real mientras piensa.
 - **Voces**: texto a voz bajo demanda (Supertonic 3, 31 idiomas, 10 voces). El género de la voz coincide con el del personaje; en las historias cada personaje lee sus diálogos con su voz.
 - **Imágenes**: SDXS en un solo paso de difusión (unos 8 s por imagen en un móvil de gama alta). **Mejorar caras** (GFPGAN) desde el visor a pantalla completa, con deslizador antes/después y zoom; si te quedas con la mejora, se actualiza en todos los sitios donde aparece la imagen.
@@ -21,6 +22,7 @@
 - Galería con búsqueda, orden y renombrado; visor a pantalla completa con zoom. Guarda imágenes a 2× o 4× con ampliación en el móvil (Real-ESRGAN).
 - Favoritos y carpetas para chats, historias y personajes; **copia de seguridad** en un archivo `.storia` (exportar / importar, también desde otras apps); informe de rendimiento que puedes copiar para pedir ayuda; pantalla de **Rendimiento de la IA** con prueba fija de velocidad por modelo (texto, imagen, voz), consola en vivo y comparador; **diario** de lugares y pistas en cada historia.
 - **Selector de modelo** con tarjetas (velocidad, tamaño, sin censura/oficial, idiomas), selección múltiple para borrar chats, historias y personajes, un registro de nombres e ideas para que los nombres generados sean variados (se borra en Ajustes), liberación automática de memoria antes de los trabajos pesados de IA y un modo rendimiento para los hilos del modelo.
+- **Buscador de modelos**: explora modelos de texto (GGUF) de Hugging Face desde la propia app, ordenados por más nuevos, más antiguos o tamaño, con filtro de tamaño máximo, tamaños de archivo y aviso de si caben en tu RAM. Varias descargas a la vez con barras de progreso en vivo; al terminar salen como una tarjeta más. El gestor de modelos tiene vista compacta o detallada y un orden independiente para cada tipo de modelo.
 - Español / inglés, tema claro / oscuro / OLED, modo vertical, cronómetros en todo lo que hace la IA, botones de parar y trabajos en segundo plano con notificación.
 
 ## Privacidad y contenido de IA
@@ -33,7 +35,7 @@ Los modelos **no** están en el APK ni en el repositorio (una pequeña excepció
 | Uso | Modelo | Tamaño |
 |---|---|---|
 | Texto (por defecto, recomendado) | Llama 3.2 3B (abliterado), Q4_0 | 1,9 GB |
-| Texto (alternativas) | Qwen3 1.7B (abliterado, más rápido; bueno para historias), Gemma 3 1B, LFM2.5 1.2B (Q4) | 0,7–1,1 GB |
+| Texto (alternativas) | Qwen3 1.7B (abliterado, más rápido; bueno para historias), Gemma 3 1B, LFM2.5 1.2B (Q4), Llama 3.2 1B (Q8, con filtros oficiales; opcional, se activa en Ajustes) | 0,7–1,1 GB |
 | Voz | Supertonic 3 (int8) | 145 MB |
 | Imágenes | SDXS 512 (fp16) | ~1,3 GB |
 | Caras | SCRFD + ArcFace + GFPGAN (+ inswapper, no comercial) | ~1,1 GB |

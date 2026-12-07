@@ -34,6 +34,7 @@ import com.dskmusic.storia.ui.GalleryScreen
 import com.dskmusic.storia.ui.HelpScreen
 import com.dskmusic.storia.ui.HomeScreen
 import com.dskmusic.storia.ui.ModelsScreen
+import com.dskmusic.storia.ui.ModelSearchScreen
 import com.dskmusic.storia.ui.PlayScreen
 import com.dskmusic.storia.ui.SettingsScreen
 import com.dskmusic.storia.ui.StoriaTheme
@@ -47,6 +48,7 @@ sealed interface Screen {
     data object Tutorial : Screen
     data object Help : Screen
     data object Models : Screen
+    data object ModelSearch : Screen
     data object Chats : Screen
     data class Chat(val id: String) : Screen
     data object Characters : Screen
@@ -55,6 +57,7 @@ sealed interface Screen {
     data object StoryNew : Screen
     data class Play(val id: String) : Screen
     data object Gallery : Screen
+    data object Assistants : Screen
     data object Perf : Screen
 }
 
@@ -158,6 +161,7 @@ private fun Root() {
             Screen.Settings -> SettingsScreen(nav)
             Screen.Help -> HelpScreen(nav)
             Screen.Models -> ModelsScreen(nav)
+            Screen.ModelSearch -> ModelSearchScreen(nav)
             Screen.Chats -> ChatsScreen(nav)
             is Screen.Chat -> ChatScreen(s.id, nav)
             Screen.Characters -> CharactersScreen(nav)
@@ -166,6 +170,7 @@ private fun Root() {
             Screen.StoryNew -> StoryNewScreen(nav)
             is Screen.Play -> PlayScreen(s.id, nav)
             Screen.Gallery -> GalleryScreen(nav)
+            Screen.Assistants -> ChatsScreen(nav, assistant = true)
             Screen.Perf -> PerfScreen(nav)
             Screen.Tutorial -> TutorialScreen(onDone = {
                 StoriaApp.prefs.tutorialDone = true

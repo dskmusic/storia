@@ -51,6 +51,11 @@ class Prefs(ctx: Context) {
     private val _contentFilter = mutableStateOf(sp.getBoolean("contentFilter", true))
     /** Filtro de prompts sexuales (el de menores no se puede desactivar). */
     var contentFilter: Boolean get() = _contentFilter.value; set(v) { _contentFilter.value = v; sp.edit().putBoolean("contentFilter", v).apply() }
+    private val _showFiltered = mutableStateOf(sp.getBoolean("showFiltered", true))
+    /** Ofrecer también los modelos con filtros de seguridad (no abliterados) en la lista de modelos. */
+    var showFiltered: Boolean get() = _showFiltered.value; set(v) { _showFiltered.value = v; sp.edit().putBoolean("showFiltered", v).apply() }
+    private val _modelsCompact = mutableStateOf(sp.getBoolean("modelsCompact", false))
+    var modelsCompact: Boolean get() = _modelsCompact.value; set(v) { _modelsCompact.value = v; sp.edit().putBoolean("modelsCompact", v).apply() }
     var reportedPrompts: Set<String> get() = sp.getStringSet("reported", emptySet()) ?: emptySet(); set(v) { sp.edit().putStringSet("reported", v).apply() }
 
     private val _fixFaces = mutableStateOf(sp.getBoolean("fixFaces", false))

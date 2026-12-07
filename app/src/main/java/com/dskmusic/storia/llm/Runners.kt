@@ -33,26 +33,32 @@ object ChatRunner {
         if (busy(chatId) || text.isBlank()) return
         val st = StoriaApp.store
         val chat = st.chat(chatId) ?: return
-        st.save(chat.copy(msgs = chat.msgs + Msg(role = "user", text = text.trim())))
+        st.save(chat.copy(msgs = chat.msgs + Msg(role = "user", text = text.trim()), title = autoTitle(chat, text)))
         reply(ctx, chatId)
     }
+
+    /** Las conversaciones del Asistente toman su título del primer mensaje. */
+    private fun autoTitle(c: com.dskmusic.storia.data.Chat, t: String) = if (c.assistant && c.title.isBlank()) t.trim().replace('\n', ' ').take(40) else c.title
 
     /** Escribe la siguiente respuesta del personaje. */
     fun reply(ctx: Context, chatId: String) {
         if (busy(chatId)) return
         val st = StoriaApp.store
         val chat = st.chat(chatId) ?: return
-        val c = st.character(chat.charId) ?: return
+        val c = st.character(chat.charId)
+        if (c == null && !chat.assistant) return
         errors.remove(chatId)
         live[chatId] = ""
         Timers.start("$chatId:reply")
         val t0 = System.currentTimeMillis()
         jobs[chatId] = scope.launch {
             try {
-                val r = Engine.chatReply(ctx.applicationContext, c, chat) { live[chatId] = it }
+                // personaje: prompt de rol y memoria; Asistente: el modelo tal cual, con el texto sin tocar (sin quitar asteriscos ni emojis)
+                val r = if (c != null) Engine.chatReply(ctx.applicationContext, c, chat) { live[chatId] = it } else null
+                val out = r?.text ?: Engine.assistant(ctx.applicationContext, chat.msgs.filter { it.text.isNotBlank() }.map { ChatML.M(if (it.role == "user") "user" else "assistant", it.text) }) { live[chatId] = it }.trim()
                 val fresh = st.chat(chatId) ?: return@launch
-                val text = r.text.ifBlank { return@launch }
-                st.save(fresh.copy(msgs = fresh.msgs + Msg(role = "bot", text = text, ms = System.currentTimeMillis() - t0), summary = r.chat.summary, summarized = r.chat.summarized))
+                val text = out.ifBlank { return@launch }
+                st.save(fresh.copy(msgs = fresh.msgs + Msg(role = "bot", text = text, ms = System.currentTimeMillis() - t0), summary = r?.chat?.summary ?: fresh.summary, summarized = r?.chat?.summarized ?: fresh.summarized))
                 if (!com.dskmusic.storia.StoriaApp.visible && StoriaApp.prefs.notifyDone) BusyService.done(ctx.applicationContext, com.dskmusic.storia.R.string.notif_done)
             } catch (e: CancellationException) {
                 val part = live[chatId].orEmpty().trim()
@@ -79,7 +85,7 @@ object ChatRunner {
     }
 
     /** El LLM escribe el prompt de imagen en inglés a partir del mensaje y la ficha; se dibuja en segundo plano. Devuelve false si falta el modelo de imagen. */
-    fun illustrate(ctx: Context, chatId: String, msgId: String): Boolean {
+    fun illustrate(ctx: Context, chatId: String, msgId: String, source: String? = null): Boolean {
         val st = StoriaApp.store
         val chat = st.chat(chatId) ?: return true
         val msg = chat.msgs.firstOrNull { it.id == msgId } ?: return true
@@ -91,7 +97,7 @@ object ChatRunner {
         val t0 = System.currentTimeMillis()
         scope.launch {
             try {
-                val p = Engine.imagePrompt(ctx.applicationContext, msg.text, c?.let { Engine.english(ctx.applicationContext, it) }.orEmpty())
+                val p = Engine.imagePrompt(ctx.applicationContext, source ?: msg.text, c?.let { Engine.english(ctx.applicationContext, it) }.orEmpty())
                 ImageGen.enqueue(ctx.applicationContext, ImgReq(key, ImageGen.compose(p), newSeed(), st.media(chatId, "$msgId.jpg"),
                     faceId = c?.faceId.orEmpty()) { res ->
                     if (res.ok) st.chat(chatId)?.let { ch -> st.save(ch.copy(msgs = ch.msgs.map { if (it.id == msgId) it.copy(img = "$msgId.jpg", imgMs = System.currentTimeMillis() - t0) else it })) }
@@ -101,6 +107,27 @@ object ChatRunner {
             } catch (e: Throwable) { errors[chatId] = aiMessage(ctx, e) } finally { drafting.remove(key); if (!ImageGen.isQueued(key)) Timers.stop(key) }
         }
         return true
+    }
+
+    /** Modo "imagen" del Asistente: el texto escrito es la petición. Añade el mensaje y una burbuja que recibirá la imagen. Devuelve false si falta el modelo de imagen. */
+    fun drawFrom(ctx: Context, chatId: String, text: String): Boolean {
+        val st = StoriaApp.store
+        val chat = st.chat(chatId) ?: return true
+        if (text.isBlank() || busy(chatId)) return true
+        if (!imageReady()) { ImageGen.needModel = com.dskmusic.storia.ai.Catalog.GEN; return false }
+        val bot = Msg(role = "bot", text = "")
+        st.save(chat.copy(msgs = chat.msgs + Msg(role = "user", text = text.trim()) + bot, title = autoTitle(chat, text)))
+        return illustrate(ctx, chatId, bot.id, source = text.trim())
+    }
+
+    /** Modo "audio" del Asistente: añade el texto como mensaje y devuelve su id para leerlo en voz alta. */
+    fun addUser(chatId: String, text: String): String? {
+        val st = StoriaApp.store
+        val chat = st.chat(chatId) ?: return null
+        if (text.isBlank() || busy(chatId)) return null
+        val m = Msg(role = "user", text = text.trim())
+        st.save(chat.copy(msgs = chat.msgs + m, title = autoTitle(chat, text)))
+        return m.id
     }
 
     fun imageReady() = StoriaApp.models.selected(com.dskmusic.storia.ai.Catalog.GEN)?.let { StoriaApp.models.isReady(it.id) } == true

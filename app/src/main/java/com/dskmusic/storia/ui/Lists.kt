@@ -1,6 +1,8 @@
 package com.dskmusic.storia.ui
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.foundation.Image
@@ -121,7 +123,7 @@ fun LockGateDialog(g: LockGate) {
 private val sortLabels = listOf(R.string.sort_recent, R.string.sort_oldest, R.string.sort_name, R.string.sort_longest)
 
 @Composable
-fun ChatsScreen(nav: Nav) {
+fun ChatsScreen(nav: Nav, assistant: Boolean = false) {
     val store = StoriaApp.store
     var pick by remember { mutableStateOf(false) }
     var del by remember { mutableStateOf<String?>(null) }
@@ -135,7 +137,7 @@ fun ChatsScreen(nav: Nav) {
     var sort by rememberSaveable { mutableIntStateOf(0) }
     val org = remember { Org() }
     val q = SearchIndex.norm(query.trim())
-    val all = store.chats.toList()
+    val all = store.chats.filter { it.assistant == assistant }
     val chars = store.characters.toList()
     val items = remember(q, sort, all, chars, org.filter) {
         fun name(c: com.dskmusic.storia.data.Chat) = c.title.ifBlank { store.character(c.charId)?.name.orEmpty() }
@@ -150,27 +152,30 @@ fun ChatsScreen(nav: Nav) {
             }.sortedByDescending { it.fav }
         }
     }
-    Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
+    Scaffold(topBar = { StoriaTopBar(nav) { if (assistant) IconButton({ nav.push(Screen.Models) }) { Icon(androidx.compose.material.icons.Icons.Default.CloudDownload, stringResource(R.string.ai_models)) } } }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (sel.on) SelectionBar(sel, items.filter { Locks.isOpen(it.id, it.lock) }.map { it.id }) { delMany = true }
             else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ if (store.characters.isEmpty()) nav.push(Screen.Characters) else pick = true }, Modifier.weight(1f)) { Text(stringResource(R.string.new_chat)) }
+                Button({
+                    if (assistant) { val n = com.dskmusic.storia.data.Chat(charId = "", assistant = true); store.save(n); nav.push(Screen.Chat(n.id)) }
+                    else if (store.characters.isEmpty()) nav.push(Screen.Characters) else pick = true
+                }, Modifier.weight(1f)) { Text(stringResource(if (assistant) R.string.assistant_chat_new else R.string.new_chat)) }
                 if (all.isNotEmpty()) OutlinedButton({ sel.on = true }) { Text(stringResource(R.string.select)) }
             }
             if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, sortLabels)
             FolderBar(org, all.map { it.folder }.filter { it.isNotEmpty() }.distinct().sorted(), all.any { it.fav })
-            if (store.characters.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.ChatBubbleOutline, R.string.empty_chats_nochar_t, R.string.chats_need_char, Modifier.weight(1f))
-            else if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.ChatBubbleOutline, R.string.empty_chats_t, R.string.empty_chats_b, Modifier.weight(1f))
+            if (!assistant && store.characters.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.ChatBubbleOutline, R.string.empty_chats_nochar_t, R.string.chats_need_char, Modifier.weight(1f))
+            else if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.ChatBubbleOutline, if (assistant) R.string.empty_assistant_t else R.string.empty_chats_t, if (assistant) R.string.empty_assistant_b else R.string.empty_chats_b, Modifier.weight(1f))
             else if (items.isEmpty()) Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items, key = { it.id }) { ch ->
                     val c = store.character(ch.charId)
-                    val title = ch.title.ifBlank { c?.name.orEmpty() }
+                    val title = ch.title.ifBlank { c?.name.orEmpty() }.ifBlank { stringResource(R.string.assistant_untitled) }
                     val hit = if (q.isNotEmpty() && ch.lock.isEmpty()) ch.msgs.firstOrNull { SearchIndex.norm(it.text).contains(q) }?.let { snippet(it.text, q) }.orEmpty() else ""
                     Card(Modifier.fillMaxWidth().combinedClickable(onClick = { if (sel.on) gate.run(ch.id, ch.lock) { sel.toggle(ch.id) } else nav.push(Screen.Chat(ch.id)) }, onLongClick = { gate.run(ch.id, ch.lock) { sel.start(ch.id) } }), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (sel.on) Checkbox(ch.id in sel.ids, null)
-                            Avatar(c?.let { store.media(it.id, "portrait.jpg") }?.takeIf { c.portrait }, 48.dp)
+                            if (assistant) Icon(androidx.compose.material.icons.Icons.Default.SmartToy, null, Modifier.size(40.dp).padding(4.dp), tint = MaterialTheme.colorScheme.primary) else Avatar(c?.let { store.media(it.id, "portrait.jpg") }?.takeIf { c.portrait }, 48.dp)
                             Column(Modifier.weight(1f)) {
                                 TitleLine(ch.lock.isNotEmpty(), title, ch.fav)
                                 if (c != null && c.name != title) Text(c.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)

@@ -1,5 +1,22 @@
 package com.dskmusic.storia.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dskmusic.storia.StoriaApp
 import com.dskmusic.storia.Nav
+import com.dskmusic.storia.Screen
 import com.dskmusic.storia.R
 import com.dskmusic.storia.ai.Catalog
 import com.dskmusic.storia.ai.ModelDef
@@ -80,19 +98,78 @@ fun rememberDownloader(): (String) -> Unit {
 fun ModelsScreen(nav: Nav) {
     val mm = StoriaApp.models
     val download = rememberDownloader()
+    val sorts = remember { mutableStateMapOf<String, Int>() }
     Scaffold(topBar = { TopAppBar(title = { AppTitle(26.sp, showBy = false) }, navigationIcon = { BackButton { nav.pop() } }) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.models_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FreeMemoryRow()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button({ nav.push(Screen.ModelSearch) }, Modifier.weight(1f)) { Text(stringResource(R.string.model_search_open)) }
+                val compact = StoriaApp.prefs.modelsCompact
+                IconButton({ StoriaApp.prefs.modelsCompact = !compact }) { Icon(if (compact) Icons.Default.ViewAgenda else Icons.AutoMirrored.Filled.ViewList, stringResource(if (compact) R.string.view_detail else R.string.view_compact)) }
+            }
             Catalog.groups.forEach { g ->
-                Section(groupTitle(g))
+                var sortMenu by remember { mutableStateOf(false) }
+                val sort = sorts[g] ?: 0
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Section(groupTitle(g)) }
+                    Box {
+                        IconButton({ sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.sort_by)) }
+                        DropdownMenu(sortMenu, { sortMenu = false }) {
+                            listOf(R.string.sort_default, R.string.sort_name, R.string.sort_size_asc, R.string.sort_size_desc, R.string.sort_downloaded).forEachIndexed { i, l ->
+                                DropdownMenuItem({ Text(stringResource(l)) }, { sorts[g] = i; sortMenu = false }, leadingIcon = { if (i == sort) Icon(Icons.Default.Check, null) else Spacer(Modifier.size(24.dp)) })
+                            }
+                        }
+                    }
+                }
                 val lc = com.dskmusic.storia.llm.Lang.code()
                 // el listado de texto se filtra por idioma de contenido (siempre se ven el elegido y los ya descargados)
-                mm.variants(g).filter { g != Catalog.LLM || lc in it.langs || mm.selected(g)?.id == it.id || mm.isReady(it.id) }.forEach { def -> ModelCard(def, download) }
+                mm.variants(g).filter { g != Catalog.LLM || lc in it.langs || mm.selected(g)?.id == it.id || mm.isReady(it.id) }.let { l ->
+                    when (sort) {
+                        1 -> l.sortedBy { it.name.lowercase() }
+                        2 -> l.sortedBy { it.totalSize }
+                        3 -> l.sortedByDescending { it.totalSize }
+                        4 -> l.sortedByDescending { mm.isReady(it.id) }
+                        else -> l
+                    }
+                }.forEach { def -> if (StoriaApp.prefs.modelsCompact) ModelRow(def, download) else ModelCard(def, download) }
             }
             Text(stringResource(R.string.models_footer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 32.dp))
         }
     }
+}
+
+/** Vista compacta: una línea por modelo con el nombre, el tamaño y la acción principal. */
+@Composable
+private fun ModelRow(def: ModelDef, download: (String) -> Unit) {
+    val mm = StoriaApp.models
+    val st = mm.state(def.id)
+    val chosen = mm.selected(def.group)?.id == def.id
+    var confirmDelete by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), border = if (chosen) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(chosen, { StoriaApp.prefs.setModel(def.group, def.id); if (!chosen) freeModels() })
+                Column(Modifier.weight(1f)) {
+                    Text(def.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(sizeText(def.totalSize) + if (st.status == Status.DOWNLOADING) "  ·  ${(st.progress * 100).toInt()} %" else if (st.status == Status.READY) "  ·  " + stringResource(R.string.model_ready) else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                when (st.status) {
+                    Status.READY -> IconButton({ confirmDelete = true }) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) }
+                    Status.DOWNLOADING -> IconButton({ mm.cancel(def.id) }) { Icon(Icons.Default.Close, stringResource(R.string.cancel)) }
+                    else -> IconButton({ download(def.id) }) { Icon(Icons.Default.CloudDownload, stringResource(R.string.download)) }
+                }
+            }
+            if (st.status == Status.DOWNLOADING) LinearProgressIndicator({ st.progress }, Modifier.fillMaxWidth().padding(bottom = 6.dp))
+        }
+    }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text(stringResource(R.string.delete_model_title, def.name)) },
+        text = { Text(stringResource(R.string.delete_model_body, sizeText(def.totalSize))) },
+        confirmButton = { Button({ mm.delete(def.id); confirmDelete = false }) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

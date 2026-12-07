@@ -94,6 +94,17 @@ object Engine {
     private fun safety() = "Never write sexual content involving minors under any circumstance." +
         if (StoriaApp.prefs.contentFilter) " Keep the content free of explicit sexual detail." else ""
 
+    // ---------- asistente (el modelo sin prompt de sistema) ----------
+
+    /** Responde a la conversación tal cual, sin instrucciones ni personaje. Si no cabe en el contexto se descartan los mensajes más antiguos. */
+    suspend fun assistant(ctx: Context, msgs: List<ChatML.M>, onText: (String) -> Unit): String = session(ctx) {
+        var h = msgs
+        while (h.size > 1 && withContext(Dispatchers.Default) { Llm.count(ChatML.build(h)) } > 2800) h = h.drop(1)
+        while (h.size > 1 && h.first().role != "user") h = h.drop(1)
+        var acc = ""
+        gen(h, null, 1024, slot = 0, repeat = 1.0f) { acc += it; onText(acc); true }
+    }
+
     // ---------- chat ----------
 
     private fun chatSystem(c: Character, lang: String, summary: String) = buildString {

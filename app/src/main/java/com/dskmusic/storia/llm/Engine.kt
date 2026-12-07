@@ -338,8 +338,9 @@ object Engine {
     /** Mensaje del jugador con el contador de turno (si la historia tiene duración) y el recordatorio de idioma; igual cada vez, para no perder el KV-cache. */
     private fun tagged(s: Story, k: Int, action: String) = (turnsFor(s.opts).takeIf { it > 0 }?.let { "[Turn $k of about $it] " } ?: "") + action + Lang.tag(s.lang)
 
+    /** Turno anterior tal como se le muestra al modelo: SIN las opciones (si las ve, un modelo pequeño las copia turno tras turno; medido: 15/55 repetidas -> 4/43). */
     private fun turnJson(t: Turn) =
-        "{\"narration\": ${q(t.narration)}, \"options\": [${t.options.joinToString(", ") { q(it) }}], \"image\": ${q(t.imgPrompt)}, \"state\": ${q(t.state)}}"
+        "{\"narration\": ${q(t.narration)}, \"options\": [], \"image\": ${q(t.imgPrompt)}, \"state\": ${q(t.state)}}"
 
     /** Texto de la narración que ya hay en un JSON a medio generar (para mostrarla en streaming). */
     fun narrationSoFar(buf: String): String {
@@ -382,7 +383,8 @@ object Engine {
             val hist = st.turns.drop(st.summarized)
             return listOf(sys(storySystem(st, st.summary))) +
                 hist.withIndex().flatMap { (j, t) -> listOf(usr(tagged(st, st.summarized + j + 1, t.action)), bot(turnJson(t))) } +
-                usr((if (st.state.isNotBlank()) "[Current state: ${st.state}]\n" else "") + tagged(st, st.turns.size + 1, act))
+                // sin "[Current state: ...]": el estado ya va en el JSON del turno anterior, y poner esa línea solo en el último mensaje rompía el prefijo del KV-cache en cada turno
+                usr(tagged(st, st.turns.size + 1, act))
         }
         while (withContext(Dispatchers.Default) { Llm.count(ChatML.build(build(s))) } > 2500 && s.turns.size - s.summarized > 3) {
             val upto = s.turns.size - 2

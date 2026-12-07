@@ -41,6 +41,8 @@
     <string name="home_chars_hint">Create characters with personality, face and voice.</string>
     <string name="home_gallery">Gallery</string>
     <string name="home_gallery_hint">All your images: view, zoom and save them.</string>
+    <string name="home_models">Models</string>
+    <string name="home_models_hint">Download and pick the AI models: text, voice and images.</string>
     <string name="characters">Characters</string>
     <string name="new_char">New</string>
     <string name="char_with_ai">With AI</string>

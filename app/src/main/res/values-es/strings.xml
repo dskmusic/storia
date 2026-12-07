@@ -41,6 +41,8 @@
     <string name="home_chars_hint">Crea personajes con personalidad, cara y voz.</string>
     <string name="home_gallery">Galería</string>
     <string name="home_gallery_hint">Todas tus imágenes: míralas, amplíalas y guárdalas.</string>
+    <string name="home_models">Modelos</string>
+    <string name="home_models_hint">Descarga y elige los modelos de IA: texto, voz e imágenes.</string>
     <string name="characters">Personajes</string>
     <string name="new_char">Nuevo</string>
     <string name="char_with_ai">Con IA</string>

@@ -537,4 +537,10 @@
     <string name="sort_downloaded">Downloaded first</string>
     <string name="view_compact">Compact view</string>
     <string name="view_detail">Detailed view</string>
+    <string name="gal_gen_title">Generate image</string>
+    <string name="gal_gen_hint">Describe the image…</string>
+    <string name="gal_gen_go">Generate</string>
+    <string name="gal_gen_improve">Improve prompt (AI)</string>
+    <string name="gal_del_many_title">Delete images</string>
+    <string name="gal_del_many_body">Delete %1$d images? This cannot be undone.</string>
 </resources>

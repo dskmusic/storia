@@ -537,4 +537,10 @@
     <string name="sort_downloaded">Descargados primero</string>
     <string name="view_compact">Vista compacta</string>
     <string name="view_detail">Vista detallada</string>
+    <string name="gal_gen_title">Generar imagen</string>
+    <string name="gal_gen_hint">Describe la imagen…</string>
+    <string name="gal_gen_go">Generar</string>
+    <string name="gal_gen_improve">Mejorar prompt (IA)</string>
+    <string name="gal_del_many_title">Borrar imágenes</string>
+    <string name="gal_del_many_body">¿Borrar %1$d imágenes? No se puede deshacer.</string>
 </resources>

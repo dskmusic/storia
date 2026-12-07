@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,11 +31,46 @@ import com.dskmusic.storia.R
 import com.dskmusic.storia.StoriaApp
 import com.dskmusic.storia.editor.ImageIO
 import java.io.File
+import androidx.compose.foundation.combinedClickable
+import com.dskmusic.storia.ai.ImageGen
+import com.dskmusic.storia.ai.ImgReq
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Stop
 
 /** Una imagen de la galería con su procedencia (personaje, chat o historia) y el texto asociado, para buscar. */
 private class GItem(val file: File, val key: String, val label: String, val owner: String, val text: String)
 
 private val galleryOrder = listOf(R.string.sort_recent, R.string.sort_oldest, R.string.sort_name, R.string.sort_owner)
+
+/** Genera una imagen desde la galería: el texto se convierte en un prompt en inglés (si no hay modelo de texto se usa tal cual) y la imagen se guarda en media/gallery. */
+private fun generateInGallery(ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, text: String, improve: Boolean, onSaved: () -> Unit) {
+    val st = StoriaApp.store
+    val stamp = System.currentTimeMillis()
+    val gid = "gallery:$stamp"
+    scope.launch {
+        // con la mejora activa: el texto se pasa a un prompt en inglés (modelo de texto) y MagicPrompt le añade detalle de estilo; sin ella se usa tal cual
+        var p = text
+        if (improve) {
+            p = try { com.dskmusic.storia.llm.Engine.imagePrompt(ctx.applicationContext, text, "").ifBlank { text } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { text }
+            val mm = StoriaApp.models
+            mm.selected(com.dskmusic.storia.ai.Catalog.PROMPT)?.takeIf { mm.isReady(it.id) }?.let { d ->
+                p = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.dskmusic.storia.ai.PromptGen.expand(ctx.applicationContext, mm.path(d), p) }.ifBlank { p } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { p }
+            }
+        }
+        val out = st.media("gallery", "$stamp.jpg")
+        ImageGen.enqueue(ctx.applicationContext, ImgReq(gid, ImageGen.compose(p), (System.nanoTime() xor stamp) and 0xFFFFFFFFL, out) { res ->
+            if (res.ok) { st.setLabel(st.imageKey(out), text.take(60)); onSaved() }
+            else if (res.err != 0) Toast.makeText(ctx, ctx.getString(res.err), Toast.LENGTH_LONG).show()
+        })
+    }
+}
+
+/** Imágenes que no se pueden borrar desde la galería: los retratos de personajes existentes y la portada y los retratos de las historias. */
+private fun isProtected(f: File): Boolean {
+    val st = StoriaApp.store
+    val owner = f.parentFile?.name.orEmpty()
+    return st.character(owner) != null || (st.story(owner) != null && (f.nameWithoutExtension == "cover" || f.nameWithoutExtension.startsWith("char")))
+}
 
 private fun describe(f: File): GItem {
     val st = StoriaApp.store
@@ -59,6 +95,7 @@ private fun describe(f: File): GItem {
     return GItem(f, key, label, "", "")
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun GalleryScreen(nav: Nav) {
     val ctx = LocalContext.current
@@ -69,6 +106,13 @@ fun GalleryScreen(nav: Nav) {
     var saveFile by remember { mutableStateOf<File?>(null) }
     var ren by remember { mutableStateOf<GItem?>(null) }
     var del by remember { mutableStateOf<GItem?>(null) }
+    val scope = rememberCoroutineScope()
+    var genDlg by remember { mutableStateOf(false) }
+    var improve by rememberSaveable { mutableStateOf(true) }
+    val sel = remember { Selection() }
+    var delMany by remember { mutableStateOf(false) }
+    var genText by rememberSaveable { mutableStateOf("") }
+    var needGroup by remember { mutableStateOf<String?>(null) }
     var version by remember { mutableIntStateOf(0) }   // fuerza releer los ficheros tras borrar
     val q = SearchIndex.norm(query.trim())
     val files = remember(store.chats.toList(), store.stories.toList(), store.characters.toList(), version) { store.allImages() }
@@ -85,18 +129,61 @@ fun GalleryScreen(nav: Nav) {
             }
         }
     }
-    Scaffold(topBar = { StoriaTopBar(nav) }) { pad ->
+    if (genDlg) AlertDialog(
+        onDismissRequest = { genDlg = false },
+        title = { Text(stringResource(R.string.gal_gen_title)) },
+        text = {
+            Column {
+                OutlinedTextField(genText, { genText = it.take(500) }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.gal_gen_hint)) }, minLines = 3, maxLines = 6)
+                Row(Modifier.fillMaxWidth().clickable { improve = !improve }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(improve, { improve = it })
+                    Text(stringResource(R.string.gal_gen_improve), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+        confirmButton = {
+            Button({
+                val txt = genText.trim()
+                val mm = StoriaApp.models
+                fun ready(g: String) = mm.selected(g)?.let { mm.isReady(it.id) } == true
+                if (!ready(com.dskmusic.storia.ai.Catalog.GEN)) { genDlg = false; needGroup = com.dskmusic.storia.ai.Catalog.GEN }
+                else if (improve && !ready(com.dskmusic.storia.ai.Catalog.PROMPT)) { genDlg = false; needGroup = com.dskmusic.storia.ai.Catalog.PROMPT }
+                else { genDlg = false; genText = ""; generateInGallery(ctx, scope, txt, improve) { version++ } }
+            }, enabled = genText.isNotBlank()) { Text(stringResource(R.string.gal_gen_go)) }
+        },
+        dismissButton = { TextButton({ genDlg = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    needGroup?.let { g -> NeedModelDialog(g, { needGroup = null }, { needGroup = null; nav.push(com.dskmusic.storia.Screen.Models) }) { needGroup = null } }
+    Scaffold(topBar = { StoriaTopBar(nav) }, floatingActionButton = {
+        FloatingActionButton({ genDlg = true }) { Icon(Icons.Default.Add, stringResource(R.string.gal_gen_title)) }
+    }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ImageGen.queued.filter { it.startsWith("gallery:") }.forEach { gid ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.drawing), style = MaterialTheme.typography.labelLarge)
+                    LiveTimer(key = gid)
+                    Spacer(Modifier.weight(1f))
+                    IconButton({ ImageGen.cancel(gid) }) { Icon(Icons.Default.Stop, stringResource(R.string.stop)) }
+                }
+            }
+            if (sel.on) SelectionBar(sel, items.filter { !isProtected(it.file) }.map { it.file.path }) { delMany = true }
+            else if (all.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { OutlinedButton({ sel.on = true }) { Text(stringResource(R.string.select)) } }
             if (all.isNotEmpty()) ListToolbar(query, { query = it }, sort, { sort = it }, galleryOrder)
             if (all.isEmpty()) EmptyState(androidx.compose.material.icons.Icons.Default.PhotoLibrary, R.string.empty_gallery_t, R.string.empty_gallery_b, Modifier.padding(top = 48.dp))
             else if (items.isEmpty()) Text(stringResource(R.string.no_results), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyVerticalGrid(GridCells.Adaptive(130.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items, key = { it.file.path }) { g ->
                     val img = rememberImage(g.file, 360)
+                    val prot = isProtected(g.file)
                     Column {
-                        Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { open = g.file }) {
-                            if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            Box(Modifier.align(Alignment.TopEnd).padding(2.dp).background(Color(0x66000000), RoundedCornerShape(50))) {
+                        Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).combinedClickable(
+                            onClick = { if (sel.on) { if (!prot) sel.toggle(g.file.path) } else open = g.file },
+                            onLongClick = { if (!prot && !sel.on) sel.start(g.file.path) },
+                        )) {
+                            if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = if (sel.on && prot) 0.35f else 1f)
+                            if (sel.on && !prot) Checkbox(g.file.path in sel.ids, null, Modifier.align(Alignment.TopStart).padding(4.dp))
+                            if (!sel.on) Box(Modifier.align(Alignment.TopEnd).padding(2.dp).background(Color(0x66000000), RoundedCornerShape(50))) {
                                 GalleryMenu(
                                     { ren = g },
                                     { saveFile = g.file },
@@ -110,6 +197,9 @@ fun GalleryScreen(nav: Nav) {
                 }
             }
         }
+    }
+    if (delMany) ConfirmDialog(R.string.gal_del_many_title, stringResource(R.string.gal_del_many_body, sel.ids.size), R.string.delete, { delMany = false }) {
+        sel.ids.toList().forEach { store.deleteImage(File(it)) }; sel.clear(); delMany = false; version++
     }
     open?.let { f -> ImageViewer(f) { open = null } }
     saveFile?.let { f -> SaveImageDialog(f) { saveFile = null } }
